@@ -49,7 +49,7 @@ Semua formulir meminta nama dan divisi, serta menerima tautan lampiran (opsional
 
 ### Dashboard engineer
 
-- Ringkasan jumlah tiket yang perlu ditinjau, dalam proses, dan selesai, beserta enam tiket terbaru.
+- Ringkasan berisi antrean kerja: tiket yang perlu ditinjau, lalu tiket yang dijadwalkan atau dikerjakan beserta posisi tahapnya. Tiket yang paling lama menunggu tampil paling atas.
 - Pencarian tiket serta filter jenis request, status, dan divisi.
 - Detail lengkap pengajuan dan riwayat perubahan.
 - Pembaruan status, tahap pengerjaan, sistem terkait, progres untuk requester, dan klasifikasi teknis internal.
@@ -68,7 +68,7 @@ Tiket pengembangan dan bug terhubung otomatis jika nama sistemnya sama dengan da
 ### Administrasi (khusus admin)
 
 - **Sistem:** menambah sistem, mengubah tipe dan URL produksi, menentukan apakah sistem tampil di formulir, dan menghapus sistem.
-- **User engineer:** menambah user, mengubah role, mengaktifkan/menonaktifkan, dan menghapus user. Minimal satu admin aktif harus selalu tersedia.
+- **Pengguna:** menambah user, mengubah role, mengaktifkan/menonaktifkan, dan menghapus user. Minimal satu admin aktif harus selalu tersedia.
 
 ### Keamanan
 

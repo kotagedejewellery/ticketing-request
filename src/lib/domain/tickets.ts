@@ -176,11 +176,21 @@ export function getTicketSummary(ticket: Ticket) {
   return ticket.incident;
 }
 
+const HEADLINE_LENGTH = 90;
+
+/** What the requester asked for, short enough for a heading or a list row. */
+export function getTicketHeadline(ticket: Ticket) {
+  if (ticket.type === "new-system") return ticket.needName;
+  const text = getTicketSummary(ticket).replace(/\s+/g, " ").trim();
+  if (text.length <= HEADLINE_LENGTH) return text.replace(/\.$/, "");
+  return `${text.slice(0, HEADLINE_LENGTH).replace(/\s+\S*$/, "")}…`;
+}
+
 export function getPublicTicket(ticket: Ticket): PublicTicket {
   return {
     id: ticket.id,
     type: ticket.type,
-    title: getTicketTitle(ticket),
+    title: getTicketHeadline(ticket),
     status: ticket.status,
     stage: ticket.stage,
     publicProgress: ticket.publicProgress,

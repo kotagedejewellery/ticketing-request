@@ -1,13 +1,15 @@
 "use client";
 
-import { CheckCircle2Icon, ClipboardCheckIcon, PlusIcon } from "lucide-react";
+import { cn } from "cn";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { RequestForm } from "@/components/requester/request-form";
 import { RequestTypePicker } from "@/components/requester/request-type-picker";
+import { CopyLinkButton } from "@/components/shared/copy-link-button";
+import { TicketTrack } from "@/components/shared/ticket-track";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getTicketTrack } from "@/lib/domain/ticket-track";
 import type { RequestInput, Ticket } from "@/lib/domain/tickets";
 
 type CreatedTicket = Ticket & { trackingToken: string };
@@ -28,41 +30,40 @@ export function RequestWorkspace() {
   };
 
   if (createdTicket) {
-    return (
-      <section className="mx-auto w-full max-w-2xl pt-2 sm:pt-6">
-        <Card className="border-primary/20 shadow-[0_16px_36px_oklch(0.28_0.055_258_/_0.08)]">
-          <CardHeader className="gap-4 border-b border-border">
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-              <CheckCircle2Icon aria-hidden="true" className="size-6" />
-            </span>
-            <div>
-              <p className="text-sm font-medium text-primary">Request tercatat</p>
-              <CardTitle className="mt-2 text-2xl tracking-[-0.025em]">Terima kasih, request Anda sudah masuk.</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-6">
-            <p className="text-muted-foreground">Gunakan tautan pelacakan untuk melihat pembaruan progres request Anda.</p>
-            <div className="mt-5 flex items-center gap-3 rounded-xl bg-muted p-4">
-              <ClipboardCheckIcon aria-hidden="true" className="size-5 shrink-0" />
-              <code className="font-mono text-lg font-semibold tracking-wide">{createdTicket.id}</code>
-            </div>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link href={`/lacak/${createdTicket.trackingToken}`} className={buttonVariants({ size: "lg", className: "h-12 w-full sm:w-auto" })}>
-                Lacak tiket ini
-              </Link>
-              <Button variant="outline" size="lg" className="h-12 w-full sm:w-auto" onClick={() => { setCreatedTicket(undefined); setSelectedType(undefined); }}>
-                <PlusIcon aria-hidden="true" /> Buat request lain
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
-    );
+    return <Confirmation ticket={createdTicket} onCreateAnother={() => { setCreatedTicket(undefined); setSelectedType(undefined); }} />;
   }
 
   return selectedType ? (
     <RequestForm type={selectedType} onBack={() => setSelectedType(undefined)} onSubmit={submitRequest} />
   ) : (
     <RequestTypePicker onSelect={setSelectedType} />
+  );
+}
+
+function Confirmation({ ticket, onCreateAnother }: { ticket: CreatedTicket; onCreateAnother: () => void }) {
+  const trackingPath = `/lacak/${ticket.trackingToken}`;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => titleRef.current?.focus(), []);
+
+  return (
+    <section aria-labelledby="confirmation-title" className="mx-auto w-full max-w-3xl">
+      <h1 ref={titleRef} id="confirmation-title" tabIndex={-1} className="text-[1.875rem] leading-[1.15] font-semibold tracking-[-0.03em] outline-none sm:text-[2.25rem]">Request Anda sudah kami terima.</h1>
+      <p className="mt-3 text-base leading-7 text-muted-foreground sm:text-lg">Nomor tiket Anda <strong className="font-semibold whitespace-nowrap text-foreground tabular-nums">{ticket.id}</strong>.</p>
+
+      <div className="mt-8 rounded-xl bg-accent-soft p-5 sm:p-6">
+        <h2 className="section-title">Simpan tautan pelacakan ini</h2>
+        <p className="mt-1 leading-6 text-accent-soft-foreground">Tautan ini satu-satunya cara melihat progres request Anda. Salin ke catatan atau chat Anda sendiri.</p>
+        <p className="mt-4 rounded-lg bg-background px-3.5 py-2.5 text-[0.9375rem] leading-6 break-all select-all">{`${window.location.origin}${trackingPath}`}</p>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <CopyLinkButton path={trackingPath} label="Salin tautan" variant="default" />
+          <Link href={trackingPath} className={cn(buttonVariants({ variant: "outline" }))}>Buka halaman pelacakan</Link>
+        </div>
+      </div>
+
+      <div className="mt-10"><TicketTrack steps={getTicketTrack(ticket)} /></div>
+      <p className="mt-6 text-muted-foreground">Berikutnya tim IT meninjau request Anda.</p>
+      <Button variant="ghost" className="mt-6 -ml-[1.125rem]" onClick={onCreateAnother}>Buat request lain</Button>
+    </section>
   );
 }

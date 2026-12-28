@@ -75,7 +75,7 @@ export function TicketDetailDialog({ ticket, onClose, onSave }: TicketDetailDial
             </div>
             {error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p> : null}
             <div className="flex justify-end border-t border-border pt-5">
-              <Button type="button" size="lg" className="h-12 w-full sm:w-auto" disabled={!publicProgress.trim() || isSaving} onClick={() => void save()}><SaveIcon aria-hidden="true" /> {isSaving ? "Menyimpan..." : "Simpan pembaruan"}</Button>
+              <Button type="button" className="h-12 w-full sm:w-auto" disabled={!publicProgress.trim() || isSaving} onClick={() => void save()}><SaveIcon aria-hidden="true" /> {isSaving ? "Menyimpan..." : "Simpan pembaruan"}</Button>
             </div>
           </section>
         </div>

@@ -1,58 +1,48 @@
-"use client";
+import { ArrowRightIcon } from "lucide-react";
 
-import { ArrowRightIcon, BugIcon, FilePlus2Icon, WrenchIcon } from "lucide-react";
-import { useState } from "react";
-
+import { VerticalTrack } from "@/components/shared/ticket-track";
 import type { RequestInput } from "@/lib/domain/tickets";
 
-type RequestTypePickerProps = {
-  onSelect: (type: RequestInput["type"]) => void;
-};
-
 const requestTypes = [
-  { type: "new-system" as const, label: "Sistem Baru", description: "Ajukan pembuatan sistem baru untuk mendukung kebutuhan kerja Anda.", icon: FilePlus2Icon },
-  { type: "enhancement" as const, label: "Pengembangan Sistem", description: "Ajukan peningkatan atau penyesuaian pada sistem yang sudah digunakan.", icon: WrenchIcon },
-  { type: "bug" as const, label: "Lapor Bug", description: "Laporkan kendala atau bug agar dapat segera ditindaklanjuti.", icon: BugIcon },
+  { type: "new-system" as const, label: "Minta sistem baru", description: "Anda butuh aplikasi yang belum ada.", example: "portal pengajuan cuti" },
+  { type: "enhancement" as const, label: "Kembangkan sistem yang ada", description: "Anda ingin menambah atau mengubah fitur.", example: "tambah laporan di ERP" },
+  { type: "bug" as const, label: "Laporkan kendala", description: "Sistem bermasalah atau tidak berjalan semestinya.", example: "dashboard tidak menampilkan data" },
 ];
 
-export function RequestTypePicker({ onSelect }: RequestTypePickerProps) {
-  const [selectedType, setSelectedType] = useState<RequestInput["type"]>();
+const nextSteps = [
+  { key: "received", title: "Tiket diterima", body: "Anda langsung mendapat nomor tiket dan tautan pelacakan.", state: "current" as const },
+  { key: "reviewed", title: "Ditinjau tim IT", body: "Kami menghubungi Anda jika ada yang perlu dipastikan.", state: "upcoming" as const },
+  { key: "working", title: "Dikerjakan", body: "Tahapnya bisa Anda lihat kapan saja lewat tautan itu.", state: "upcoming" as const },
+  { key: "finished", title: "Selesai", body: "Anda mencoba hasilnya sebelum tiket ditutup.", state: "upcoming" as const },
+];
 
-  const selectRequestType = (type: RequestInput["type"]) => {
-    setSelectedType(type);
-    window.setTimeout(() => onSelect(type), 180);
-  };
-
+export function RequestTypePicker({ onSelect }: { onSelect: (type: RequestInput["type"]) => void }) {
   return (
-    <section aria-labelledby="request-type-title" className="relative isolate overflow-hidden border-y document-rule py-7 sm:py-10 lg:py-14">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,0.94fr)_minmax(32rem,1.06fr)] lg:gap-0">
-        <div className="px-5 pb-8 sm:px-8 lg:border-r document-rule lg:px-10 lg:pb-0">
-          <div className="max-w-xl pt-2 sm:pt-7">
-            <h1 id="request-type-title" className="document-title max-w-lg text-balance text-[clamp(3.15rem,6.4vw,6rem)] leading-[0.91] text-foreground">Bagaimana kami dapat membantu?</h1>
-            <p className="mt-7 max-w-md text-lg leading-8 text-muted-foreground">Pilih kebutuhan Anda. Form berikutnya hanya meminta informasi yang benar-benar diperlukan oleh tim kami.</p>
-          </div>
-        </div>
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-20">
+      <section aria-labelledby="request-type-title">
+        <h1 id="request-type-title" className="text-[1.875rem] leading-[1.1] font-semibold tracking-[-0.03em] sm:text-[2.625rem]">Apa yang Anda butuhkan?</h1>
+        <p className="mt-3 text-base leading-7 text-muted-foreground sm:text-lg">Pilih satu. Isi dengan bahasa sehari-hari, tidak perlu istilah teknis.</p>
+        <ul className="mt-6 divide-y overflow-hidden rounded-xl border border-input sm:mt-8">
+          {requestTypes.map(({ type, label, description, example }) => (
+            <li key={type}>
+              <button type="button" onClick={() => onSelect(type)} className="group flex w-full cursor-pointer items-center justify-between gap-5 px-5 py-5 text-left transition-colors duration-150 hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring active:bg-accent-soft sm:px-6 sm:py-[1.625rem]">
+                <span className="min-w-0">
+                  <span className="block text-[1.1875rem] leading-snug font-semibold tracking-[-0.015em] sm:text-[1.3125rem]">{label}</span>
+                  <span className="mt-1 block leading-6">{description}</span>
+                  <span className="mt-0.5 block text-[0.9375rem] leading-6 text-muted-foreground group-hover:text-accent-soft-foreground">Contoh: {example}</span>
+                </span>
+                <ArrowRightIcon aria-hidden="true" className="size-5 shrink-0 transition-transform duration-200 ease-out group-hover:translate-x-1" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <div className="px-5 sm:px-8 lg:px-10">
-          <div className="flex items-center gap-4 border-b document-rule py-5 sm:py-7">
-            <p className="document-kicker">Pilih jenis permintaan</p>
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <div>
-            {requestTypes.map(({ type, label, description, icon: Icon }) => {
-              const isSelected = selectedType === type;
-              return (
-                <button key={type} type="button" onClick={() => selectRequestType(type)} aria-pressed={isSelected} disabled={Boolean(selectedType)} className={`group grid w-full grid-cols-[auto_1fr_auto] items-center gap-4 border-b document-rule py-7 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 disabled:pointer-events-none sm:gap-6 sm:py-9 ${isSelected ? "bg-secondary/55" : "hover:bg-secondary/35"}`}>
-                  <span className="flex size-12 items-center justify-center rounded-full bg-accent/85 text-primary transition-colors sm:size-14"><Icon aria-hidden="true" className="size-5 sm:size-6" /></span>
-                  <span className="min-w-0"><span className="document-title block text-[1.7rem] leading-none sm:text-[2.15rem]">{label}</span><span className="mt-2 block max-w-md text-sm leading-6 text-muted-foreground sm:text-base">{description}</span></span>
-                  <span className={`flex size-10 items-center justify-center rounded-full border border-border text-primary transition-all ${isSelected ? "translate-x-1 bg-primary text-primary-foreground" : "group-hover:translate-x-1 group-hover:border-primary"}`}><ArrowRightIcon aria-hidden="true" className="size-4" /></span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="pb-6 pt-5 text-sm leading-6 text-muted-foreground">Tidak perlu menggunakan istilah teknis. Tim engineer akan melakukan klasifikasi setelah request diterima.</p>
-        </div>
-      </div>
-    </section>
+      <aside aria-labelledby="next-steps-title" className="lg:pt-2">
+        <h2 id="next-steps-title" className="section-title mb-5">Setelah Anda mengirim</h2>
+        <VerticalTrack steps={nextSteps} />
+        <p className="mt-6 border-t pt-5 text-[0.9375rem] leading-6 text-muted-foreground">Sudah pernah mengirim? Buka tautan pelacakan yang Anda simpan.</p>
+      </aside>
+    </div>
   );
 }

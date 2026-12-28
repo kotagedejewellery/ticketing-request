@@ -1,13 +1,15 @@
 "use client";
 
-import { ClipboardListIcon, LayoutDashboardIcon, LogOutIcon, UsersRoundIcon, WrenchIcon, type LucideIcon } from "lucide-react";
+import { cn } from "cn";
+import { ClipboardListIcon, LayoutDashboardIcon, LoaderCircleIcon, LogOutIcon, ServerIcon, UsersRoundIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
+import { OpenCountProvider, useOpenCount } from "@/components/admin/tickets-data";
 import type { EngineerSession } from "@/components/auth/engineer-login-form";
-import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/shared/logo";
 
 type EngineerWorkspaceProps = {
   user: EngineerSession;
@@ -21,16 +23,21 @@ type NavigationItem = {
   exact?: boolean;
 };
 
-export function EngineerWorkspace({ user, children }: EngineerWorkspaceProps) {
+export function EngineerWorkspace(props: EngineerWorkspaceProps) {
+  return <OpenCountProvider><Workspace {...props} /></OpenCountProvider>;
+}
+
+function Workspace({ user, children }: EngineerWorkspaceProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [openCount] = useOpenCount();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const items: NavigationItem[] = [
     { href: "/engineer", label: "Ringkasan", icon: LayoutDashboardIcon, exact: true },
-    { href: "/engineer/tickets", label: "Tiket masuk", icon: ClipboardListIcon },
-    { href: "/engineer/systems", label: "Sistem", icon: WrenchIcon },
+    { href: "/engineer/tickets", label: "Tiket", icon: ClipboardListIcon },
+    { href: "/engineer/systems", label: "Sistem", icon: ServerIcon },
     ...(user.role === "admin" ? [
-      { href: "/engineer/users", label: "User engineer", icon: UsersRoundIcon },
+      { href: "/engineer/users", label: "Pengguna", icon: UsersRoundIcon },
     ] : []),
   ];
 
@@ -41,67 +48,61 @@ export function EngineerWorkspace({ user, children }: EngineerWorkspaceProps) {
     router.refresh();
   };
 
+  const logoutButton = (
+    <button type="button" aria-label="Keluar" title="Keluar" onClick={() => void logout()} disabled={isLoggingOut} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-shell-muted transition-colors hover:bg-shell-active hover:text-shell-foreground disabled:opacity-60">
+      {isLoggingOut ? <LoaderCircleIcon aria-hidden="true" className="size-[1.125rem] animate-spin" /> : <LogOutIcon aria-hidden="true" className="size-[1.125rem]" />}
+    </button>
+  );
+
   return (
-    <div className="engineer-shell min-h-dvh bg-background">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Lewati navigasi</a>
+    <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[14.75rem_minmax(0,1fr)]">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:font-semibold focus:text-accent-foreground">Lewati navigasi</a>
 
-      <div className="engineer-layout">
-        <aside className="engineer-rail border-r document-rule">
-        <div className="sticky top-6 flex h-[calc(100dvh-3rem)] flex-col items-center px-4">
-          <nav aria-label="Navigasi engineer" className="flex w-16 flex-1 flex-col items-center rounded-[2rem] bg-foreground py-3 text-background">
-            <Link href="/engineer" aria-label="Internal Request Hub, ringkasan" className="group relative mb-5 flex size-10 items-center justify-center rounded-2xl text-background transition-colors hover:bg-background/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span className="font-serif text-lg font-semibold">IR</span>
-              <Tooltip label="Internal Request Hub" />
-            </Link>
-            <div className="grid w-full gap-2">
-              {items.map((item) => <RailLink key={item.href} item={item} active={isActive(pathname, item)} />)}
-            </div>
-            <div className="mt-auto pt-4">
-              <Button type="button" variant="ghost" size="icon" aria-label="Keluar" className="group relative size-10 rounded-2xl text-background/75 hover:bg-background/10 hover:text-background" onClick={() => void logout()} disabled={isLoggingOut}>
-                <LogOutIcon aria-hidden="true" className={isLoggingOut ? "animate-spin" : undefined} />
-                <Tooltip label={isLoggingOut ? "Keluar..." : "Keluar"} />
-              </Button>
-            </div>
-          </nav>
+      <aside className="on-shell sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-shell px-3.5 pt-6 pb-4 text-shell-foreground lg:flex">
+        <Link href="/engineer" aria-label="Internal Request Hub, ringkasan" className="mx-auto mb-6 w-40 shrink-0"><Logo /></Link>
+        <nav aria-label="Navigasi engineer" className="grid gap-1">
+          {items.map((item) => {
+            const active = isActive(pathname, item);
+            const Icon = item.icon;
+            return (
+              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex h-11 items-center gap-3 rounded-lg px-3.5 font-medium transition-colors", active ? "bg-shell-active text-shell-foreground" : "text-shell-muted hover:bg-shell-active/60 hover:text-shell-foreground")}>
+                <Icon aria-hidden="true" className={cn("size-[1.125rem]", active && "text-accent")} />
+                {item.label}
+                {item.href === "/engineer/tickets" && openCount ? <span className="ml-auto text-sm font-semibold tabular-nums">{openCount}<span className="sr-only"> tiket terbuka</span></span> : null}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-shell-active pt-4 pl-3.5">
+          <p className="min-w-0 text-sm text-shell-muted"><span className="block truncate text-[0.9375rem] font-semibold text-shell-foreground">{user.name}</span>{user.role === "admin" ? "Admin" : "Engineer"}</p>
+          {logoutButton}
         </div>
-        </aside>
+      </aside>
 
-        <div className="min-w-0">
-        <header className="border-b document-rule bg-background">
-          <div className="flex items-center justify-between gap-4 px-5 py-3 sm:px-8 lg:px-10">
-            <Link href="/engineer" className="min-w-0" aria-label="Internal Request Hub, ringkasan">
-              <span className="document-title block truncate text-xl leading-none text-foreground sm:text-2xl">Internal Request Hub</span>
-            </Link>
-            <div className="flex items-center gap-3">
-              <p className="hidden text-sm text-muted-foreground sm:block">{user.name} · {user.role === "admin" ? "Admin" : "Engineer"}</p>
-              <Button type="button" variant="ghost" size="sm" className="engineer-mobile-logout h-10" onClick={() => void logout()} disabled={isLoggingOut}><LogOutIcon aria-hidden="true" /> <span className="sr-only">{isLoggingOut ? "Keluar..." : "Keluar"}</span></Button>
-            </div>
-          </div>
-          <nav aria-label="Navigasi engineer" className="engineer-mobile-navigation overflow-x-auto border-t document-rule">
-            <div className="flex min-w-max gap-1 px-5 py-2 sm:px-8">
-              {items.map((item) => <MobileLink key={item.href} item={item} active={isActive(pathname, item)} />)}
-            </div>
-          </nav>
-        </header>
-        <main id="main-content" className="engineer-content w-full px-5 py-8 sm:px-8 sm:py-10 lg:px-10 lg:py-12">{children}</main>
+      <header className="on-shell bg-shell pt-[env(safe-area-inset-top)] text-shell-foreground lg:hidden">
+        <div className="flex h-16 items-center gap-3 pr-2 pl-5">
+          <Link href="/engineer" aria-label="Internal Request Hub, ringkasan"><Logo className="w-[5.25rem]" /></Link>
+          <p className="ml-auto truncate text-sm text-shell-muted">{user.name}</p>
+          {logoutButton}
         </div>
-      </div>
+      </header>
+
+      <main id="main-content" className="mx-auto w-full max-w-[90rem] min-w-0 px-5 pt-7 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8 lg:px-10 lg:py-8">{children}</main>
+
+      <nav aria-label="Navigasi engineer" className="on-shell fixed inset-x-0 bottom-0 z-40 flex bg-shell pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {items.map((item) => {
+          const active = isActive(pathname, item);
+          const Icon = item.icon;
+          return (
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[0.8125rem] font-medium", active ? "text-shell-foreground" : "text-shell-muted")}>
+              <Icon aria-hidden="true" className={cn("size-5", active && "text-accent")} />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
-}
-
-function RailLink({ item, active }: { item: NavigationItem; active: boolean }) {
-  const Icon = item.icon;
-  return <Link href={item.href} aria-label={item.label} aria-current={active ? "page" : undefined} className={`group relative mx-auto flex size-10 items-center justify-center rounded-2xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${active ? "bg-background text-foreground" : "text-background/70 hover:bg-background/10 hover:text-background"}`}><Icon aria-hidden="true" className="size-[1.1rem]" /><Tooltip label={item.label} /></Link>;
-}
-
-function MobileLink({ item, active }: { item: NavigationItem; active: boolean }) {
-  const Icon = item.icon;
-  return <Link href={item.href} aria-current={active ? "page" : undefined} className={`inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}><Icon aria-hidden="true" className="size-4" />{item.label}</Link>;
-}
-
-function Tooltip({ label }: { label: string }) {
-  return <span role="tooltip" className="pointer-events-none absolute left-[calc(100%+0.85rem)] z-40 w-max rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{label}</span>;
 }
 
 function isActive(pathname: string, item: NavigationItem) {

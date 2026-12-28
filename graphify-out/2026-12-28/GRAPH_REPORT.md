@@ -1,12 +1,12 @@
 # Graph Report - ticketing-request  (2026-12-28)
 
 ## Corpus Check
-- 140 files · ~617,870 words
+- 140 files · ~618,506 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: .toml 4, (none) 2, .log 2)
 
 ## Summary
-- 1237 nodes · 3470 edges · 71 communities (52 shown, 19 thin omitted)
+- 1242 nodes · 3484 edges · 70 communities (51 shown, 19 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 85 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -26,13 +26,13 @@
 - admin-management.tsx
 - normalizeManualContextText
 - renderDesignVisual
-- startVariantObserver
+- refreshParamsPanel
 - actOnAgentTarget
 - captureElementToBlob
-- initGlobalBar
+- handleManualEditActivity
 - tracking-panel.tsx
 - sheet-store.ts
-- handleInsertCreate
+- steerFocusLog
 - Impeccable Skill
 - components.json
 - ticket-detail-workspace.tsx
@@ -41,13 +41,13 @@
 - compilerOptions
 - createLiveBrowserSessionState
 - select.tsx
-- lucide-react
+- next
 - tickets.ts
 - createLiveBrowserDomHelpers
 - ensureInitialAdmin
 - session.ts
 - Project Work Rules
-- showBar
+- startVariantObserver
 - New Visual Work Workflow
 - ticket-events.ts
 - onAnnotDown
@@ -55,17 +55,16 @@
 - systems-workspace.tsx
 - syncEditBadgeHitProxies
 - scheduleAcceptCleanup
-- [systemId]/route.ts
-- systems.ts
 - getActiveSessionUser
+- systems.ts
+- sheet-store.test.ts
 - Implementation Plan
 - live-browser-ignores.js
-- sheet-store.test.ts
+- listSystems
 - impeccable
-- app/layout.tsx
-- mountSvelteComponentVariant
+- button.tsx
+- injectSvelteComponentsFromManifest
 - resumeSession
-- scopeCssBlock
 - Whole-Path Interface Polish
 - Request Surface
 - Component Review Checkpoint
@@ -118,11 +117,11 @@
 ## Hyperedges (group relationships)
 - **Operational Request Experience** — _impeccable_surfaces_src_app_page_tsx_requester_flow, _impeccable_surfaces_src_app_page_tsx_engineer_monitoring [INFERRED 0.95]
 
-## Communities (71 total, 19 thin omitted)
+## Communities (70 total, 19 thin omitted)
 
 ### Community 0 - "setLiveState"
-Cohesion: 0.16
-Nodes (40): beginNewLiveConfiguration(), buildPickedAnchorSnapshot(), cancelEditing(), cancelEditingToPicking(), cancelInsertConfigure(), cleanupAcceptedSession(), clearAnnotations(), clearInsertPicking() (+32 more)
+Cohesion: 0.05
+Nodes (111): abandonForeignSession(), abandonSupersededGo(), abortSvelteComponentInjection(), agentStatusText(), applyEditing(), barPaletteForTheme(), beginNewLiveConfiguration(), brandMarkSvg() (+103 more)
 
 ### Community 1 - "modern-screenshot.umd.js"
 Cohesion: 0.09
@@ -130,63 +129,63 @@ Nodes (55): ae(), be(), bt(), Ce(), s(), Ct(), de(), dt() (+47 more)
 
 ### Community 2 - "live-browser.js"
 Cohesion: 0.04
-Nodes (83): applyEditing(), applyLiveBarPreference(), applyPlaceholderDimensions(), applyPlaceholderSizingStyles(), buildLocatorForLeaf(), buildPlaceholderResizeHandles(), clearScrollY(), computeInsertPosition() (+75 more)
+Nodes (80): applyGlobalBarLabelState(), applyLiveBarPreference(), applyPlaceholderSizingStyles(), bufferToBase64(), buildInsertPlaceholderSnapshotFromDom(), buildLocatorForLeaf(), buildPickedAnchorSnapshot(), buildPlaceholderResizeHandles() (+72 more)
 
 ### Community 3 - "initPageChat"
-Cohesion: 0.08
-Nodes (48): armPageChatForTyping(), attachSteerFocusDebug(), attachSteerFocusGuard(), buildSteerProcessingDots(), buildSteerQueueHint(), clearSteerAwaitTimer(), clearSteerFocusRecoverTimer(), collapsePageChat() (+40 more)
+Cohesion: 0.10
+Nodes (41): agentHasWorkInFlight(), armPageChatForTyping(), buildSteerProcessingDots(), buildSteerQueueHint(), clearSteerAwaitTimer(), collapsePageChat(), expandPageChat(), finishVoiceSession() (+33 more)
 
 ### Community 4 - "package.json"
 Cohesion: 0.04
 Nodes (45): eslintConfig, dependencies, @base-ui/react, class-variance-authority, cn, googleapis, lucide-react, next (+37 more)
 
 ### Community 5 - "el"
-Cohesion: 0.09
-Nodes (42): actionLabel(), bindConfigureCountPillTooltip(), bindConfigureInlineControlHover(), bindConfigureModifierPillHover(), buildConfigureActionControl(), buildConfigureCountControl(), buildConfigureRow(), buildConfigureSubmitButton() (+34 more)
+Cohesion: 0.08
+Nodes (45): actionLabel(), applyConfigureBarChrome(), bindConfigureCountPillTooltip(), bindConfigureInlineControlHover(), bindConfigureModifierPillHover(), buildConfigureActionControl(), buildConfigureCountControl(), buildConfigureRow() (+37 more)
 
 ### Community 6 - "tickets-workspace.tsx"
-Cohesion: 0.14
-Nodes (22): class-variance-authority, EngineerPage(), TicketsPage(), Dashboard(), Metric(), RecentTickets(), EmptyState(), FilterSelect() (+14 more)
+Cohesion: 0.19
+Nodes (16): EngineerPage(), TicketsPage(), Dashboard(), Metric(), RecentTickets(), EmptyState(), FilterSelect(), TicketList() (+8 more)
 
 ### Community 7 - "admin-management.tsx"
-Cohesion: 0.13
-Nodes (29): @base-ui/react, cn, UsersPage(), ActionConfirmationDialog(), ActionOperation, AddActionIcon(), AdminManagement(), ConfirmationAction (+21 more)
+Cohesion: 0.15
+Nodes (29): react, UsersPage(), ActionConfirmationDialog(), AddActionIcon(), AdminManagement(), Field(), getActionCopy(), getUsers() (+21 more)
 
 ### Community 8 - "normalizeManualContextText"
-Cohesion: 0.13
-Nodes (20): addManualContextText(), canRestoreManualEditElement(), collectManualContextPieces(), walk(), contextElementForManualEdit(), documentRefClassSuffix(), documentRefIdSuffix(), documentRefSegment() (+12 more)
+Cohesion: 0.10
+Nodes (24): addManualContextText(), canRestoreManualEditElement(), collectManualContextPieces(), walk(), contextElementForManualEdit(), cssIdent(), directMixedTextRestoreNodes(), documentRefClassSuffix() (+16 more)
 
 ### Community 9 - "renderDesignVisual"
-Cohesion: 0.08
-Nodes (36): buildCollapsible(), buildColorModels(), buildListHtml(), buildRadiiModels(), buildTypographyModels(), copyToClipboard(), cssSafe(), designEmptyMessage() (+28 more)
+Cohesion: 0.07
+Nodes (43): buildCollapsible(), buildColorModels(), buildDesignHeader(), buildListHtml(), buildRadiiModels(), buildTypographyModels(), copyToClipboard(), cssSafe() (+35 more)
 
-### Community 10 - "startVariantObserver"
-Cohesion: 0.12
-Nodes (33): applyParamDefaults(), applyParamValue(), closedClipPath(), commitAcceptedVariantToDom(), ensureInsertPlaceholder(), findAnyVariantsWrapper(), findVariantsWrapper(), getMountedSvelteComponentAnchor() (+25 more)
+### Community 10 - "refreshParamsPanel"
+Cohesion: 0.16
+Nodes (19): applyParamDefaults(), applyParamValue(), buildParamsPanel(), closedClipPath(), formatRangeValue(), getMountedSvelteComponentAnchor(), getVisibleVariantEl(), hideParamsPanel() (+11 more)
 
 ### Community 11 - "actOnAgentTarget"
 Cohesion: 0.29
 Nodes (17): actOnAgentTarget(), agentTargetBusyReason(), agentTargetOverlayGone(), agentTargetTaken(), claimAgentTarget(), claimAndActOnAgentTarget(), declineAgentTargetBusy(), declineAgentTargetUnresolvable() (+9 more)
 
 ### Community 12 - "captureElementToBlob"
-Cohesion: 0.11
-Nodes (23): averageRgb01(), bufferToBase64(), captureChromeNodes(), captureElementFromRenderedAncestor(), captureElementToBlob(), collectFontCssText(), compileShader(), cssColorToRgb01() (+15 more)
+Cohesion: 0.12
+Nodes (20): averageRgb01(), captureChromeNodes(), captureElementFromRenderedAncestor(), captureElementToBlob(), compileShader(), cssColorToRgb01(), dominantRgb01(), findBackdropAncestor() (+12 more)
 
-### Community 13 - "initGlobalBar"
-Cohesion: 0.07
-Nodes (60): agentHasWorkInFlight(), agentStatusText(), applyGlobalBarLabelState(), barPaletteForTheme(), brandMarkSvg(), buildDesignHeader(), buildParamsPanel(), clearStoredManualApplyState() (+52 more)
+### Community 13 - "handleManualEditActivity"
+Cohesion: 0.19
+Nodes (23): clearStoredManualApplyState(), fetchPendingCount(), handleManualEditActivity(), hidePendingApplyDock(), manualApplyLoadingText(), manualApplyStateKey(), manualEditEventForCurrentPage(), numberOrNull() (+15 more)
 
 ### Community 14 - "tracking-panel.tsx"
-Cohesion: 0.22
-Nodes (16): LoginPage(), LoginWorkspace(), RequestTypePicker(), CreatedTicket, RequestWorkspace(), formatDate(), TicketProgress(), TrackingPanelProps (+8 more)
+Cohesion: 0.19
+Nodes (18): lucide-react, LoginPage(), LoginWorkspace(), RequestTypePicker(), RequestTypePickerProps, requestTypes, CreatedTicket, RequestWorkspace() (+10 more)
 
 ### Community 15 - "sheet-store.ts"
-Cohesion: 0.12
-Nodes (33): GET(), PATCH(), RouteContext, runtime, createTicketEvent(), formatTicketId(), nextTicketSequence(), ticketChangesSchema (+25 more)
+Cohesion: 0.13
+Nodes (30): GET(), PATCH(), RouteContext, runtime, ticketRecordSchema, client(), configuration(), ensureTab() (+22 more)
 
-### Community 16 - "handleInsertCreate"
-Cohesion: 0.24
-Nodes (10): buildInsertPlaceholderSnapshotFromDom(), clearMountErrorCard(), handleInsertCreate(), mountErrorCardBottomOffset(), renderMountErrorCard(), resolveScrollLockAnchorTop(), retryMountErrorCard(), startScrollLock() (+2 more)
+### Community 16 - "steerFocusLog"
+Cohesion: 0.29
+Nodes (11): attachSteerFocusDebug(), attachSteerFocusGuard(), clearSteerFocusRecoverTimer(), focusConfigureInput(), notePagePointerDown(), pageHasHostTextSelection(), scheduleSteerFocusRecover(), shouldFocusSteerChat() (+3 more)
 
 ### Community 17 - "Impeccable Skill"
 Cohesion: 0.15
@@ -197,16 +196,16 @@ Cohesion: 0.09
 Nodes (21): aliases, components, hooks, lib, ui, utils, iconLibrary, menuAccent (+13 more)
 
 ### Community 19 - "ticket-detail-workspace.tsx"
-Cohesion: 0.16
-Nodes (22): react, PageProps, TicketDetailPage(), DetailResponse, InfoRow(), TicketDetailWorkspace(), TicketInformation(), FieldNote() (+14 more)
+Cohesion: 0.19
+Nodes (17): PageProps, TicketDetailPage(), DetailResponse, InfoRow(), TicketDetailWorkspace(), TicketInformation(), statusClasses, TicketStatusBadge() (+9 more)
 
 ### Community 20 - "connectSSE"
-Cohesion: 0.14
-Nodes (37): abandonForeignSession(), abandonSupersededGo(), abortSvelteComponentInjection(), cleanup(), clearSession(), completeParameterGenerationIfReady(), completeParameterPublication(), completeSourceInjection() (+29 more)
+Cohesion: 0.22
+Nodes (14): connectSSE(), findAnyVariantsWrapper(), hideShaderOverlay(), injectVariantsFromSource(), isFrameworkComponentPreviewMode(), isJsxSourceFile(), isSvelteComponentManifestPath(), normalizeSessionPath() (+6 more)
 
 ### Community 21 - "resolveLiveInjectionAnchor"
-Cohesion: 0.16
-Nodes (19): buildSvelteExpressionTextMap(), buildSveltePropValuesFromLiveElement(), buildSveltePropValuesV2(), cloneWithoutElements(), collectTextNodes(), collectVisibleTexts(), cssEscapeIdent(), elementMatchesOriginalMarkup() (+11 more)
+Cohesion: 0.62
+Nodes (7): elementMatchesOriginalMarkup(), findLiveElementForOriginalMarkup(), findLiveElementFromAnchorSnapshot(), isUsableInjectionAnchor(), normalizeElementClassName(), parseOriginalMarkupElement(), resolveLiveInjectionAnchor()
 
 ### Community 22 - "compilerOptions"
 Cohesion: 0.11
@@ -220,41 +219,41 @@ Nodes (15): createLiveBrowserSessionState(), clearHandled(), clearScrollY(), cle
 Cohesion: 0.24
 Nodes (3): SelectContent(), SelectScrollDownButton(), SelectScrollUpButton()
 
-### Community 25 - "lucide-react"
-Cohesion: 0.36
-Nodes (8): lucide-react, EngineerWorkspace(), EngineerWorkspaceProps, isActive(), MobileLink(), NavigationItem, RailLink(), Tooltip()
+### Community 25 - "next"
+Cohesion: 0.15
+Nodes (14): nextConfig, next, EngineerLayout(), src_app_globals, metadata, viewport, EngineerWorkspace(), EngineerWorkspaceProps (+6 more)
 
 ### Community 26 - "tickets.ts"
-Cohesion: 0.13
-Nodes (18): FieldsProps, formDetails, RequestFormProps, RequestTypePickerProps, requestTypes, bugRequestSchema, changeTicket(), CLOSED_STATUSES (+10 more)
+Cohesion: 0.12
+Nodes (28): FieldNote(), FieldProps, NativeSelectField(), SelectFieldProps, TextAreaField(), TextField(), BugFields(), CommonFields() (+20 more)
 
 ### Community 27 - "createLiveBrowserDomHelpers"
 Cohesion: 0.12
 Nodes (16): collectEditableTextRows(), visit(), createLiveBrowserDomHelpers(), cssId(), liveUiRoot(), makeFrozenAnchor(), own(), pickable() (+8 more)
 
 ### Community 28 - "ensureInitialAdmin"
-Cohesion: 0.23
-Nodes (13): DELETE(), PATCH(), RouteContext, runtime, hashPassword(), sanitizeUser(), appendRow(), clearRow() (+5 more)
+Cohesion: 0.29
+Nodes (11): GET(), POST(), runtime, getInitialAdminPassword(), hashPassword(), appendRow(), createEngineerUser(), ensureInitialAdmin() (+3 more)
 
 ### Community 29 - "session.ts"
-Cohesion: 0.11
-Nodes (28): ref_node_crypto, POST(), runtime, POST(), createSessionToken(), EngineerUser, getAuthSecret(), getInitialAdminPassword() (+20 more)
+Cohesion: 0.12
+Nodes (28): ref_node_crypto, POST(), runtime, POST(), createSessionToken(), EngineerUser, getAuthSecret(), loginInputSchema (+20 more)
 
 ### Community 30 - "Project Work Rules"
 Cohesion: 0.09
 Nodes (26): Graphify First Source Understanding, Graphify Update Requirement, Impeccable UI Workflow, Proportional Testing, Clarify Ambiguous User Instructions, Simple Scoped Implementation, Project Work Rules, Internal Request Hub Design System (+18 more)
 
-### Community 31 - "showBar"
-Cohesion: 0.20
-Nodes (16): applyConfigureBarChrome(), buildCyclingRow(), buildDots(), buildGeneratingRow(), cycleVariant(), cyclingCounterText(), cyclingShownVariant(), dismissToast() (+8 more)
+### Community 31 - "startVariantObserver"
+Cohesion: 0.15
+Nodes (29): applyPlaceholderDimensions(), commitAcceptedVariantToDom(), completeParameterGenerationIfReady(), completeParameterPublication(), completeSourceInjection(), ensureInsertPlaceholder(), finalizeInsertSession(), findInsertAnchorInDom() (+21 more)
 
 ### Community 32 - "New Visual Work Workflow"
 Cohesion: 0.21
 Nodes (14): Official DESIGN.md Format Specification, DESIGN.md Design System Documentation, Incremental Design System Extraction, Live Variant Generation, Product Truth Initialization, Native iOS Interface Guidance, Spatial Layout Thesis, Live Design Iteration (+6 more)
 
 ### Community 33 - "ticket-events.ts"
-Cohesion: 0.14
-Nodes (18): zod, GET(), RouteContext, runtime, formatDate(), TicketTimeline(), TimelineEntry(), TimelineEvent (+10 more)
+Cohesion: 0.15
+Nodes (15): vitest, zod, GET(), RouteContext, runtime, createTicketEvent(), getPublicTicketEvent(), optionalText (+7 more)
 
 ### Community 34 - "onAnnotDown"
 Cohesion: 0.20
@@ -265,28 +264,28 @@ Cohesion: 0.30
 Nodes (7): TrackingPage(), Home(), RequesterHub(), RequesterShell(), getTrackingTicket(), TrackingPanel(), TrackingWorkspace()
 
 ### Community 36 - "systems-workspace.tsx"
-Cohesion: 0.22
-Nodes (16): nextConfig, next, SystemsPage(), PageProps, SystemDetailPage(), Feedback(), formatDate(), getErrorMessage() (+8 more)
+Cohesion: 0.21
+Nodes (17): SystemsPage(), PageProps, SystemDetailPage(), ActionOperation, ConfirmationAction, Feedback(), formatDate(), getErrorMessage() (+9 more)
 
 ### Community 37 - "syncEditBadgeHitProxies"
-Cohesion: 0.31
-Nodes (9): bindEditBadgeProxy(), editBadgeProxyTargets(), initEditBadge(), initEditBadgeHitProxies(), proxyMouseEvent(), setImportantStyle(), styleEditBadgeProxy(), syncEditBadgeHitProxies() (+1 more)
+Cohesion: 0.27
+Nodes (10): bindEditBadgeProxy(), editBadgeProxyTargets(), initEditBadge(), initEditBadgeHitProxies(), positionEditBadge(), proxyMouseEvent(), setImportantStyle(), styleEditBadgeProxy() (+2 more)
 
 ### Community 38 - "scheduleAcceptCleanup"
 Cohesion: 0.31
 Nodes (11): acceptedDomAlreadyClean(), clearHandledWrapperReloadStamp(), deferredRecoverySuperseded(), ensureAcceptedDomClean(), findAcceptedRuntimeWrappers(), handledWrapperReloadKey(), reloadAfterMissingAcceptedDom(), restoreAcceptedDomFromSnapshot() (+3 more)
 
-### Community 39 - "[systemId]/route.ts"
-Cohesion: 0.27
-Nodes (9): DELETE(), PATCH(), RouteContext, runtime, deleteManagedSystem(), overwriteRow(), readSystemRows(), systemToRow() (+1 more)
+### Community 39 - "getActiveSessionUser"
+Cohesion: 0.17
+Nodes (15): DELETE(), PATCH(), RouteContext, runtime, DELETE(), PATCH(), RouteContext, runtime (+7 more)
 
 ### Community 40 - "systems.ts"
-Cohesion: 0.15
-Nodes (17): findTicketSystem(), getSystemOverviews(), ManagedSystem, normalizeName(), systemInputSchema, SystemOverview, systemRecordSchema, SystemWork (+9 more)
+Cohesion: 0.11
+Nodes (24): GET(), runtime, createSystem(), findTicketSystem(), getSystemOverviews(), ManagedSystem, normalizeName(), systemInputSchema (+16 more)
 
-### Community 41 - "getActiveSessionUser"
+### Community 41 - "sheet-store.test.ts"
 Cohesion: 0.16
-Nodes (15): GET(), POST(), runtime, GET(), GET(), runtime, GET(), POST() (+7 more)
+Nodes (12): GET(), POST(), runtime, requestSchema, createStoredTicket(), listTickets(), actor, BatchRequest (+4 more)
 
 ### Community 42 - "Implementation Plan"
 Cohesion: 0.67
@@ -296,29 +295,25 @@ Nodes (4): Implementation Plan, Local Demo Persistence Decision, Requester-Safe 
 Cohesion: 0.52
 Nodes (6): globToRegex(), matchesScope(), normalizeIgnoreRule(), normalizeIgnoreValue(), pageCandidates(), resolveDetectIgnores()
 
-### Community 44 - "sheet-store.test.ts"
-Cohesion: 0.14
-Nodes (16): vitest, GET(), isAdmin(), POST(), runtime, GET(), runtime, createSystem() (+8 more)
+### Community 44 - "listSystems"
+Cohesion: 0.29
+Nodes (9): GET(), isAdmin(), POST(), runtime, GET(), runtime, createManagedSystem(), listSystems() (+1 more)
 
 ### Community 45 - "impeccable"
 Cohesion: 0.60
 Nodes (5): impeccable script, check_download(), fetch_url(), probe_ok(), setup_help()
 
-### Community 46 - "app/layout.tsx"
-Cohesion: 0.40
-Nodes (3): src_app_globals, metadata, viewport
+### Community 46 - "button.tsx"
+Cohesion: 0.36
+Nodes (5): @base-ui/react, class-variance-authority, cn, Badge(), badgeVariants
 
-### Community 47 - "mountSvelteComponentVariant"
-Cohesion: 0.19
-Nodes (15): applyOriginalAttrsToSvelteAnchor(), commitAcceptedSvelteComponentToDom(), componentModuleCandidates(), describeMountFailure(), detectDevServerBase(), findInsertAnchorInDom(), findLiveElementForSvelteManifest(), importFirstReachable() (+7 more)
+### Community 47 - "injectSvelteComponentsFromManifest"
+Cohesion: 0.16
+Nodes (20): applyOriginalAttrsToSvelteAnchor(), commitAcceptedSvelteComponentToDom(), componentModuleCandidates(), cyclingCounterText(), cyclingShownVariant(), describeMountFailure(), detectDevServerBase(), findLiveElementForSvelteManifest() (+12 more)
 
 ### Community 48 - "resumeSession"
 Cohesion: 0.15
-Nodes (23): applySavedSessionMeta(), captureAndEmit(), checkpointPayload(), clampVariantIndex(), clearHandled(), enterRecoveryWaitingForAnchor(), findActiveSessionSummary(), findAdoptableServerSession() (+15 more)
-
-### Community 50 - "scopeCssBlock"
-Cohesion: 0.33
-Nodes (6): findMatchingCssBrace(), prefixCssSelectors(), scopeCssBlock(), shouldScopeNestedCssAtRule(), splitCssSelectorList(), unwrapSvelteGlobalSelector()
+Nodes (23): applySavedSessionMeta(), checkpointPayload(), clampVariantIndex(), clearHandled(), clearSession(), enterRecoveryWaitingForAnchor(), findActiveSessionSummary(), findAdoptableServerSession() (+15 more)
 
 ### Community 51 - "Whole-Path Interface Polish"
 Cohesion: 0.67
@@ -336,17 +331,17 @@ Nodes (3): Engineer Monitoring, Requester Flow, Request Surface
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `systems-workspace.tsx` to `requester-hub.tsx`, `package.json`, `tickets-workspace.tsx`, `admin-management.tsx`, `getActiveSessionUser`, `app/layout.tsx`, `tracking-panel.tsx`, `ticket-detail-workspace.tsx`, `lucide-react`, `session.ts`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
-- **Why does `react` connect `ticket-detail-workspace.tsx` to `requester-hub.tsx`, `package.json`, `systems-workspace.tsx`, `tickets-workspace.tsx`, `admin-management.tsx`, `getActiveSessionUser`, `app/layout.tsx`, `tracking-panel.tsx`, `select.tsx`, `lucide-react`, `tickets.ts`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+- **Why does `next` connect `next` to `requester-hub.tsx`, `package.json`, `systems-workspace.tsx`, `tickets-workspace.tsx`, `admin-management.tsx`, `tracking-panel.tsx`, `ticket-detail-workspace.tsx`, `session.ts`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **What connects `$schema`, `style`, `rsc` to the rest of the system?**
   _171 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `setLiveState` be split into smaller, more focused modules?**
+  _Cohesion score 0.05402887750349324 - nodes in this community are weakly interconnected._
 - **Should `modern-screenshot.umd.js` be split into smaller, more focused modules?**
   _Cohesion score 0.08897243107769423 - nodes in this community are weakly interconnected._
 - **Should `live-browser.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.04360298336201951 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.040123456790123455 - nodes in this community are weakly interconnected._
 - **Should `initPageChat` be split into smaller, more focused modules?**
-  _Cohesion score 0.08421985815602837 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1024390243902439 - nodes in this community are weakly interconnected._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._

@@ -1,75 +1,68 @@
 "use client";
 
-import { ArrowUpRightIcon, ClipboardListIcon, LoaderCircleIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
+import { useTickets } from "@/components/admin/tickets-data";
+import { EmptyState, Notice, RowsSkeleton } from "@/components/shared/notice";
 import { TicketStatusBadge } from "@/components/shared/ticket-status-badge";
-import { getRequesterName, getTicketTitle, type Ticket } from "@/lib/domain/tickets";
+import { TicketTrackMini } from "@/components/shared/ticket-track";
+import { getTicketTrack } from "@/lib/domain/ticket-track";
+import { getRequesterName, getTicketHeadline, getTicketTitle, type Ticket } from "@/lib/domain/tickets";
+import { formatAge } from "@/lib/format";
 
 export function Dashboard() {
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [message, setMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    void fetch("/api/tickets")
-      .then(async (response) => {
-        const payload = await response.json().catch(() => undefined) as { tickets?: Ticket[]; message?: string } | undefined;
-        if (!response.ok) throw new Error(payload?.message ?? "Tiket belum dapat dimuat.");
-        if (active) setTickets(payload?.tickets ?? []);
-      })
-      .catch((cause) => { if (active) setMessage(cause instanceof Error ? cause.message : "Tiket belum dapat dimuat."); })
-      .finally(() => { if (active) setIsLoading(false); });
-    return () => { active = false; };
-  }, []);
-
-  const needsReview = tickets.filter((ticket) => ["Baru", "Ditinjau", "Menunggu Informasi"].includes(ticket.status)).length;
-  const inProgress = tickets.filter((ticket) => ["Dijadwalkan", "Dikerjakan"].includes(ticket.status)).length;
-  const completed = tickets.filter((ticket) => ticket.status === "Selesai").length;
+  const { tickets, message } = useTickets();
+  // Oldest first: the longest-waiting ticket is the next one to pick up.
+  const queue = [...tickets ?? []].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const needsReview = queue.filter((ticket) => ["Baru", "Ditinjau", "Menunggu Informasi"].includes(ticket.status));
+  const inProgress = queue.filter((ticket) => ["Dijadwalkan", "Dikerjakan"].includes(ticket.status));
 
   return (
-    <section aria-labelledby="dashboard-title" className="w-full">
-      <div className="max-w-2xl">
-        <h1 id="dashboard-title" className="document-title text-balance text-4xl sm:text-5xl">Ringkasan pekerjaan.</h1>
-        <p className="mt-3 leading-7 text-muted-foreground">Lihat kondisi request saat ini, lalu buka daftar tiket untuk menindaklanjutinya.</p>
-      </div>
+    <section aria-labelledby="dashboard-title">
+      <h1 id="dashboard-title" className="page-title">Ringkasan</h1>
+      {message ? <Notice tone="error" className="mt-6">{message}</Notice> : null}
+      {!tickets && !message ? <RowsSkeleton label="Memuat tiket..." className="mt-9 border-t border-foreground" /> : null}
+      {tickets ? <>
+        <p className="mt-1 text-muted-foreground">{needsReview.length} tiket perlu ditinjau, {inProgress.length} dijadwalkan atau dikerjakan.</p>
 
-      <dl className="mt-10 grid divide-y border-y document-rule sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <Metric label="Perlu ditinjau" value={needsReview} />
-        <Metric label="Dalam proses" value={inProgress} />
-        <Metric label="Selesai" value={completed} />
-      </dl>
+        <Queue id="review-title" title="Perlu ditinjau">
+          {needsReview.length ? <ul>{needsReview.map((ticket) => (
+            <li key={ticket.id}>
+              <Link href={getTicketPath(ticket)} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-b px-1 py-3 transition-colors hover:bg-muted sm:px-3 xl:grid-cols-[minmax(0,1fr)_13rem_5rem_11rem]">
+                <TicketName ticket={ticket} />
+                <span className="order-3 col-span-2 text-[0.9375rem] text-muted-foreground xl:order-none xl:col-span-1 xl:truncate">{getRequesterName(ticket)}, {ticket.division}<span className="xl:hidden">, {formatAge(ticket.createdAt).toLowerCase()}</span></span>
+                <span className="hidden text-[0.9375rem] text-muted-foreground tabular-nums xl:block">{formatAge(ticket.createdAt)}</span>
+                <span className="justify-self-end xl:justify-self-start"><TicketStatusBadge status={ticket.status} /></span>
+              </Link>
+            </li>
+          ))}</ul> : <EmptyState title="Tidak ada yang menunggu ditinjau">Request baru muncul di sini setelah dikirim.</EmptyState>}
+        </Queue>
 
-      <section aria-labelledby="recent-tickets-title" className="mt-10">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b document-rule pb-4">
-          <div>
-            <h2 id="recent-tickets-title" className="text-xl font-semibold tracking-[-0.02em]">Tiket terbaru</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Enam request terakhir yang masuk ke register.</p>
-          </div>
-          <Link href="/engineer/tickets" className="inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Lihat semua tiket <ArrowUpRightIcon aria-hidden="true" className="size-4" /></Link>
-        </div>
-
-        {isLoading ? <p role="status" className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircleIcon aria-hidden="true" className="size-4 animate-spin" /> Memuat tiket...</p> : null}
-        {message ? <p role="alert" className="mt-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{message}</p> : null}
-        {!isLoading && !message && tickets.length ? <RecentTickets tickets={tickets.slice(0, 6)} /> : null}
-        {!isLoading && !message && !tickets.length ? <div className="mt-6 border-y document-rule py-12 text-center"><ClipboardListIcon aria-hidden="true" className="mx-auto size-5 text-muted-foreground" /><h2 className="mt-3 font-medium">Belum ada tiket masuk</h2><p className="mt-1 text-sm text-muted-foreground">Request baru akan muncul di sini setelah dikirim.</p></div> : null}
-      </section>
+        <Queue id="progress-title" title="Dijadwalkan dan dikerjakan">
+          {inProgress.length ? <ul>{inProgress.map((ticket) => (
+            <li key={ticket.id}>
+              <Link href={getTicketPath(ticket)} className="grid items-center gap-x-5 gap-y-3 border-b px-1 py-3 transition-colors hover:bg-muted sm:grid-cols-[minmax(0,1fr)_9rem] sm:px-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)_8rem]">
+                <TicketName ticket={ticket} />
+                <span className="sm:order-3 sm:col-span-2 xl:order-none xl:col-span-1"><TicketTrackMini steps={getTicketTrack(ticket)} /></span>
+                <span className="text-[0.9375rem] font-semibold">{ticket.stage ?? ticket.status}</span>
+              </Link>
+            </li>
+          ))}</ul> : <EmptyState title="Belum ada pekerjaan yang berjalan">Tiket pindah ke sini setelah statusnya Dijadwalkan atau Dikerjakan.</EmptyState>}
+        </Queue>
+      </> : null}
     </section>
   );
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
-  return <div className="flex items-baseline justify-between gap-4 px-1 py-5 sm:px-5"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="font-mono text-3xl font-semibold tracking-[-0.04em] tabular-nums text-primary">{value}</dd></div>;
+function Queue({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return <section aria-labelledby={id} className="mt-9"><h2 id={id} className="section-title border-b border-foreground pb-2.5">{title}</h2>{children}</section>;
 }
 
-function RecentTickets({ tickets }: { tickets: Ticket[] }) {
-  return <div className="divide-y document-rule">
-    {tickets.map((ticket) => <Link key={ticket.id} href={`/engineer/tickets/${encodeURIComponent(ticket.id)}`} className="grid gap-3 py-5 transition-colors hover:bg-muted/50 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:px-4">
-      <p className="font-mono text-xs text-muted-foreground">{ticket.id}</p>
-      <div className="min-w-0"><p className="truncate font-medium">{getTicketTitle(ticket)}</p><p className="mt-1 truncate text-sm text-muted-foreground">{getRequesterName(ticket)} · {ticket.division}</p></div>
-      <TicketStatusBadge status={ticket.status} stage={ticket.stage} />
-    </Link>)}
-  </div>;
+function TicketName({ ticket }: { ticket: Ticket }) {
+  return <span className="min-w-0"><span className="line-clamp-2 font-semibold break-words xl:line-clamp-1">{getTicketHeadline(ticket)}</span><span className="mt-0.5 block truncate text-[0.9375rem] text-muted-foreground">{ticket.type === "new-system" ? "Sistem baru" : getTicketTitle(ticket)}</span></span>;
+}
+
+function getTicketPath(ticket: Ticket) {
+  return `/engineer/tickets/${encodeURIComponent(ticket.id)}`;
 }

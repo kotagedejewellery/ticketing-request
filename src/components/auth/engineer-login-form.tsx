@@ -1,8 +1,9 @@
 "use client";
 
-import { LogInIcon } from "lucide-react";
+import { LoaderCircleIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
+import { Notice } from "@/components/shared/notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,8 +38,8 @@ export function EngineerLoginForm({ onSuccess }: { onSuccess: (user: EngineerSes
     <form onSubmit={submit} className="grid gap-5">
       <div className="grid gap-2"><Label htmlFor="engineer-username">Username</Label><Input id="engineer-username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="h-12" required disabled={isSubmitting} /></div>
       <div className="grid gap-2"><Label htmlFor="engineer-password">Password</Label><Input id="engineer-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-12" required disabled={isSubmitting} /></div>
-      {error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p> : null}
-      <Button type="submit" size="lg" className="h-12" disabled={isSubmitting}><LogInIcon aria-hidden="true" /> {isSubmitting ? "Memeriksa akun..." : "Masuk ke dashboard"}</Button>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      <Button type="submit" className="h-12" disabled={isSubmitting}>{isSubmitting ? <LoaderCircleIcon aria-hidden="true" className="animate-spin" /> : null} {isSubmitting ? "Memeriksa akun..." : "Masuk"}</Button>
     </form>
   );
 }

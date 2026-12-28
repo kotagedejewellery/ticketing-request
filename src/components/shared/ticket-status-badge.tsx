@@ -1,16 +1,17 @@
-import { Badge } from "@/components/ui/badge";
+import { cn } from "cn";
+
 import type { TicketStage, TicketStatus } from "@/lib/domain/tickets";
 
 const statusClasses: Record<TicketStatus, string> = {
-  Baru: "border-border bg-muted text-foreground",
-  Ditinjau: "border-border bg-secondary text-secondary-foreground",
-  "Menunggu Informasi": "border-warning/25 bg-warning/10 text-warning-foreground",
-  Dijadwalkan: "border-border bg-secondary text-secondary-foreground",
-  Dikerjakan: "bg-primary text-primary-foreground",
-  Selesai: "border-success/25 bg-success/10 text-success-foreground",
-  "Ditolak / Dibatalkan": "border-destructive/25 bg-destructive/10 text-destructive",
+  Baru: "bg-foreground text-background",
+  Ditinjau: "bg-info-soft text-info",
+  "Menunggu Informasi": "bg-warning-soft text-warning",
+  Dijadwalkan: "bg-info-soft text-info",
+  Dikerjakan: "bg-accent-soft text-accent-soft-foreground",
+  Selesai: "bg-success-soft text-success",
+  "Ditolak / Dibatalkan": "bg-muted text-muted-foreground",
 };
 
 export function TicketStatusBadge({ status, stage }: { status: TicketStatus; stage?: TicketStage }) {
-  return <Badge variant="outline" className={statusClasses[status]}>{status}{stage ? ` · ${stage}` : ""}</Badge>;
+  return <span className={cn("inline-flex min-h-[1.625rem] w-fit items-center rounded-md px-2.5 py-0.5 text-[0.8125rem] leading-tight font-semibold", statusClasses[status])}>{stage ?? status}</span>;
 }

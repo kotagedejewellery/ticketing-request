@@ -7,6 +7,7 @@ import {
   createTicket,
   getPublicTicket,
   getSafeExternalUrl,
+  getTicketHeadline,
   newSystemRequestSchema,
   ticketChangesSchema,
 } from "./tickets";
@@ -165,13 +166,25 @@ describe("getPublicTicket", () => {
     expect(getPublicTicket(ticket)).toEqual({
       id: ticket.id,
       type: "bug",
-      title: "POS Outlet",
+      title: "Layar kasir berhenti",
       status: "Baru",
       publicProgress: ticket.publicProgress,
       createdAt: ticket.createdAt,
       updatedAt: ticket.updatedAt,
     });
     expect(getPublicTicket(ticket)).not.toHaveProperty("trackingToken");
+  });
+});
+
+describe("getTicketHeadline", () => {
+  const enhancement = (requestedChange: string) => createTicket({
+    type: "enhancement", requesterName: "Nadia", division: "Marketing", systemName: "Marketing Leads", requestedChange, reason: "Rekap manual.", urgency: "Sedang", attachmentUrl: undefined,
+  });
+
+  it("memakai isi permintaan dan memotong teks panjang di batas kata", () => {
+    expect(getTicketHeadline(enhancement("Tambah filter cabang."))).toBe("Tambah filter cabang");
+    const headline = getTicketHeadline(enhancement("Tambah laporan bulanan yang bisa disaring per divisi, per cabang,\ndan per periode agar rekap akhir bulan tidak manual lagi."));
+    expect(headline).toBe("Tambah laporan bulanan yang bisa disaring per divisi, per cabang, dan per periode agar…");
   });
 });
 

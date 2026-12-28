@@ -1,169 +1,118 @@
 ---
 name: Internal Request Hub
-description: A calm internal service ledger for submitting and tracking work requests.
+description: Black and gold from the company logo around a plain white workspace, with one signature, the ticket track.
 colors:
-  paper: "oklch(0.975 0.006 250)"
-  ink: "oklch(0.22 0.025 255)"
-  navy: "oklch(0.28 0.055 258)"
-  blue-grey: "oklch(0.94 0.018 250)"
-  cobalt: "oklch(0.64 0.15 250)"
-  rule: "oklch(0.87 0.015 250)"
+  background: "#ffffff"
+  ink: "#14130f"
+  ink-muted: "#5f5c54"
+  surface-soft: "#f5f4f2"
+  rule: "#e3e1dc"
+  control-border: "#8f8b80"
+  track: "#b5b1a7"
+  shell: "#000000"
+  shell-muted: "#c9c6be"
+  shell-active: "#262420"
+  gold: "#c9a45c"
+  gold-soft: "#f6eedd"
+  gold-ink: "#6b4d12"
+  info: "#1f5fa8"
+  info-soft: "#e8f0f9"
+  warning: "#a4430f"
+  warning-soft: "#fcece2"
+  success: "#1f6b45"
+  success-soft: "#e5f3eb"
+  destructive: "#b3261e"
+  destructive-soft: "#fdecea"
 typography:
-  display:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "2.25rem"
+  statement:
+    fontFamily: "Hanken Grotesk"
+    fontSize: "2.625rem"
     fontWeight: 600
     lineHeight: 1.1
-    letterSpacing: "-0.035em"
+    letterSpacing: "-0.03em"
+  page-title:
+    fontFamily: "Hanken Grotesk"
+    fontSize: "1.75rem"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
+  section-title:
+    fontFamily: "Hanken Grotesk"
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    lineHeight: 1.35
   body:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
+    fontFamily: "Hanken Grotesk"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
-  label:
-    fontFamily: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 500
-    lineHeight: 1.25
+  secondary:
+    fontFamily: "Hanken Grotesk"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.6
 rounded:
-  field: "0.75rem"
-  surface: "0.875rem"
-  large-surface: "1rem"
-spacing:
-  compact: "0.75rem"
-  standard: "1rem"
-  section: "1.75rem"
+  badge: "0.375rem"
+  control: "0.5rem"
+  surface: "0.75rem"
 components:
   button-primary:
-    backgroundColor: "{colors.navy}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.field}"
-    height: "3rem"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.background}"
+    rounded: "{rounded.control}"
+    height: "2.75rem"
   field-input:
-    backgroundColor: "{colors.paper}"
+    backgroundColor: "{colors.background}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.field}"
-    height: "3rem"
+    rounded: "{rounded.control}"
+    height: "2.75rem"
   navigation-active:
-    backgroundColor: "{colors.blue-grey}"
-    textColor: "{colors.navy}"
-    rounded: "{rounded.surface}"
+    backgroundColor: "{colors.shell-active}"
+    textColor: "{colors.background}"
+    rounded: "{rounded.control}"
 ---
 
 # Design System: Internal Request Hub
 
 ## Overview
 
-**Creative North Star: "The Operational Service Ledger"**
+**Direction: "Jalur Pengerjaan" (the work track).** Every request travels one visible track from received to finished. The requester and the engineer see the same track, so "where is it now?" has one answer everywhere.
 
-Internal Request Hub makes a handoff feel clear and accountable instead of bureaucratic. Cool paper-white surfaces, navy ink, restrained cobalt response, and thin ledger dividers make the screen calm enough for routine internal work while keeping the next action obvious.
-
-The system is designed for an Indonesian operating interface, not a promotional site. It preserves plain-language request forms, supports dense engineer monitoring, and keeps requester-safe status information legible on a phone.
-
-**Key Characteristics:**
-
-- Divider-led composition instead of repeated feature cards.
-- One primary navy action per local task.
-- Generous reading space around form fields and request rows.
-- Short state transitions that support, never delay, task completion.
+Black and gold come from the company logo. Black frames the app (header, sidebar, phone tab bar, login panel); the workspace itself is white and quiet. Approved mockups: `.impeccable/mocks/redesign-2026-12/`.
 
 ## Colors
 
-The palette uses cool neutral surfaces and a small navy-to-cobalt range, so control states read as operational signals rather than decoration.
-
-### Primary
-
-- **Ledger Navy:** the primary action, active navigation, selected request state, and high-importance text.
-- **Quiet Cobalt:** focus-ring and responsive interaction accent; it is reserved for direct feedback.
-
-### Secondary
-
-- **Blue-Grey Wash:** selected navigation, hover surfaces, and non-critical grouped context.
-
-### Neutral
-
-- **Cool Paper:** page and field background that reduces contrast glare during extended data entry.
-- **Ink:** body text and headings.
-- **Ledger Rule:** low-contrast structural dividers and field borders.
-
-**The Quiet Accent Rule.** Cobalt communicates focus or a committed choice; it is not a decorative fill scattered across a screen.
+- **Gold marks the current position.** It appears on the current step, the current menu icon, the current-state panel, and in-progress badges. Do not use it as general decoration or for buttons.
+- **Blue, rust, and green are status only:** reviewed or scheduled, waiting for information, finished. Red is for errors and deletion.
+- Primary actions are ink on white. Text stays at 4.5:1 contrast or better.
+- Tokens live in `src/app/globals.css`. Use the token classes (`bg-accent-soft`, `text-muted-foreground`), not raw values.
 
 ## Typography
 
-**Display Font:** system UI sans-serif stack
-**Body Font:** system UI sans-serif stack
-**Label/Mono Font:** system UI sans-serif; the existing monospace stack is reserved for ticket identifiers and tabular values.
+Hanken Grotesk only, weights 400 to 700, served from `src/app/fonts/` so a build never depends on Google Fonts. Use `page-title` and `section-title` for headings. Ticket numbers, dates, and counts use tabular numerals. No small label above a heading.
 
-**Character:** Compact, high-legibility sans-serif typography keeps operational instructions direct and easy to scan across desktop and mobile contexts.
+## The ticket track
 
-### Hierarchy
-
-- **Display:** semibold, 2.25rem at the base breakpoint and 3rem from the small breakpoint, with tight tracking; page-level task statements only.
-- **Headline:** semibold, 1.875–2.25rem; form, tracking, and dashboard titles.
-- **Title:** semibold, 1.125–1.25rem; request row and ticket titles.
-- **Body:** regular, 1rem, 1.5 line height; keep instructional copy short and readable.
-- **Label:** medium, 0.875rem; labels remain visible and never rely on placeholders alone.
-
-**The Identifier Rule.** Monospace is used only for ticket IDs and numerical monitoring values, where tabular clarity is functional.
+- Logic: `src/lib/domain/ticket-track.ts`. Components: `src/components/shared/ticket-track.tsx`.
+- Diamonds come from the gem in the logo: filled ink is done, larger gold with an ink border is current, outline is still ahead.
+- Full track: Diterima, Ditinjau, the five stages, Selesai. Bugs, and work without a stage, use Diterima, Ditinjau, Dikerjakan, Selesai.
+- "Menunggu Informasi" and "Dijadwalkan" replace the label of the review step. A rejected ticket has no track.
+- Forms: `TicketTrack` (labelled, shrinks to a summary in narrow containers), `TicketTrackMini` (lists), `VerticalTrack` (journey, history, home page).
 
 ## Layout
 
-Desktop request selection uses a two-column composition: task context on the left and full-width request rows on the right. Requester forms, tracking, and confirmation surfaces stay within focused content widths. Forms become a single vertical sequence on narrow screens; paired personal-information fields only split at medium widths.
-
-Mobile starts with 16px page padding, full-width submit and tracking actions, 48px controls, and vertical navigation labels. Desktop layers in wider containers, multi-column monitoring filters, and tables while retaining the same content and navigation structure.
-
-## Elevation & Depth
-
-The system is flat by default. Divider, tonal contrast, and whitespace establish hierarchy; a soft ambient shadow appears only on the completed-request and requester-progress surfaces to confirm a resolved state.
-
-**The Ledger Depth Rule.** Do not combine a heavy border with a broad shadow on the same surface. A surface chooses one structural cue.
-
-## Shapes
-
-Fields and buttons use gently rounded corners; primary surfaces are slightly more rounded to provide a stable reading boundary. Pills are reserved for small status badges and compact navigation states. Full-width request rows use dividers, not card outlines.
+- Lists are rows divided by hairlines under one ink rule, not cards. Soft grey panels hold forms that change data.
+- Engineer pages: sidebar from 1024px, black tab bar at the bottom below that. The ticket's update panel stays beside the request on desktop and follows the request data on phones.
+- Radius is 8px for controls and 12px for panels. No shadows.
 
 ## Components
 
-### Buttons
+- Buttons and fields are at least 44px high. Use `Button`, `Input`, `Textarea`, and `NativeSelect` from `src/components/ui/`.
+- Optional fields say "(opsional)"; required fields carry no mark.
+- `Notice`, `EmptyState`, and `RowsSkeleton` in `src/components/shared/notice.tsx` cover errors, success, empty lists, and loading.
+- A dialog appears only to confirm deactivating or deleting. Adding a system or user opens a panel in the page.
+- Motion is 150 to 200ms for state changes, plus one authored moment: the current marker settles into place. Reduced motion turns both off.
 
-- **Shape:** softly rounded field corners.
-- **Primary:** navy fill, paper text, and a 48px task-action height on requester flows.
-- **Hover / Focus:** short color transition and visible cobalt focus ring.
-- **Secondary / Ghost:** neutral surface treatment for navigation, back actions, and non-destructive alternatives.
+## Copy
 
-### Cards / Containers
-
-- **Corner Style:** surface rounding for forms, progress, filters, and confirmation states.
-- **Background:** paper-white on the cool paper page.
-- **Shadow Strategy:** flat by default; soft ambient confirmation only.
-- **Border:** use the ledger rule for bounded input, tracking, and dialog surfaces.
-
-### Inputs / Fields
-
-- **Style:** visible label, pale field surface, 48px input height, and comfortable text size.
-- **Focus:** cobalt ring and border response that remains visible for keyboard users.
-- **Error / Disabled:** destructive messages stay adjacent to their field; disabled selection prevents duplicate request-type submissions.
-
-### Navigation
-
-Requester navigation is a compact two-item segmented control: Request and Lacak. It remains visible on phones with concise labels and 44px-or-larger targets; the engineer dashboard is an authenticated action outside requester navigation.
-
-### Request Rows
-
-Request type selection is the signature component: numbered, full-width ledger rows with an icon, explicit description, and directional arrow. A selected row gains a thin navy rule, navy icon surface, and a subtle arrow shift before its form opens.
-
-## Do's and Don'ts
-
-### Do:
-
-- **Do** keep visible labels, nearby help, and field-level errors for requester forms.
-- **Do** use a vertical request sequence on phones and preserve every core requester action.
-- **Do** reserve the navy/cobalt range for primary actions, focus, and committed states.
-- **Do** use dividers and spacing to organize operational information before adding containers.
-
-### Don't:
-
-- **Don't** turn the request-type flow into equal icon cards or a marketing-style hero.
-- **Don't** make touch actions depend on hover or use requester controls below 44px.
-- **Don't** expose technical classification in requester-facing views.
-- **Don't** use gradients, emoji, heavy glass effects, or decorative grid backgrounds.
+Plain Indonesian for people who do not work in IT. Buttons name the action, errors name the problem, and empty states say what fills them.

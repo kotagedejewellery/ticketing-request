@@ -2,25 +2,25 @@
 version: 1
 slug: "src-app-page-tsx"
 primary_target: "src/app/page.tsx"
-related_targets: ["src/components/requester/requester-shell.tsx","src/components/requester/request-workspace.tsx","src/components/requester/request-type-picker.tsx","src/components/requester/request-form.tsx","src/components/requester/tracking-panel.tsx","src/components/admin/engineer-workspace.tsx","src/components/admin/dashboard.tsx","src/components/admin/admin-management.tsx","src/components/auth/login-workspace.tsx","src/components/admin/ticket-detail-dialog.tsx"]
+related_targets: ["src/components/requester/requester-shell.tsx","src/components/requester/request-workspace.tsx","src/components/requester/request-type-picker.tsx","src/components/requester/request-form.tsx","src/components/requester/tracking-panel.tsx","src/components/admin/engineer-workspace.tsx","src/components/admin/dashboard.tsx","src/components/admin/tickets-workspace.tsx","src/components/admin/ticket-detail-workspace.tsx","src/components/admin/systems-workspace.tsx","src/components/admin/admin-management.tsx","src/components/auth/login-workspace.tsx"]
 ---
 
 ## Scope
 
-`src/app/page.tsx` and the shared requester, engineer, admin, and authentication components form one Indonesian internal service workspace. Mode: Operate. Product behavior, all form fields, requester-safe progress, authentication, and Google Sheets integration remain unchanged.
+The requester, engineer, admin, and login screens form one Indonesian internal workspace. Mode: Operate. Form fields, statuses, stages, permissions, URLs, and storage are fixed by the product, not by the design.
 
-Approved comp: `.impeccable/mocks/transmittal-desk-option-1.png`.
+Approved comps: `.impeccable/mocks/redesign-2026-12/`.
 
 ## Direction contract
 
-**THESIS:** A request is a transmittal: a clear handoff from a person with a need to the team accountable for its progress. The UI refuses generic SaaS cards and decorative dashboard clutter.
+**THESIS:** A request travels one visible track from received to finished, and everyone sees the same position.
 
-**OWN-WORLD:** Matte warm-paper ground, charcoal-green ink, pale mist-blue annotations, restrained brass service markers, and fine registrar rules. The type pairing is a high-legibility workhorse sans with Unna only for large task statements. Surfaces are defined by lines and measured spacing, never broad shadows.
+**OWN-WORLD:** Black and gold from the company logo frame a white workspace. Gold marks only the current position. Hanken Grotesk throughout.
 
-**STORY:** A requester immediately chooses the right path, understands what happens after submission, and can track a ticket without seeing technical data. An engineer moves from the same handoff language into a dense, fast register of work.
+**STORY:** A requester picks one of three needs, keeps a tracking link, and reads the current state first. An engineer opens a work queue, sees what waits longest, and moves a ticket along the track.
 
-**FIRST VIEWPORT:** A slim document header sits above a two-column desktop handoff. The left column carries the operational promise, task statement, and a quiet blueprint plate. The right column is a numbered vertical register of three request paths; each row has a brass marker, direct description, and forward action. On mobile the statement, register, and tracking action form one vertical sequence.
+**FIRST VIEWPORT:** Black header with the logo, the question "Apa yang Anda butuhkan?", three rows with an example each, and what happens after sending.
 
-**FORM:** The Transmittal Desk, candidate 4 of the grounded directions. Seed key: `fc935105`. Split handoff composition approved at `.impeccable/mocks/transmittal-desk-option-1.png`; selected rows move a brass marker and open the corresponding form without hiding controls.
+**FORM:** The diamond track, taken from the gem in the logo: horizontal on ticket detail, small in the queue, vertical on tracking.
 
-**FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+See `DESIGN.md` for the rules.

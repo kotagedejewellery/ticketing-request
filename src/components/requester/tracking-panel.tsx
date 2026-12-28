@@ -1,68 +1,72 @@
 "use client";
 
-import { CalendarClockIcon, LoaderCircleIcon, ShieldCheckIcon } from "lucide-react";
+import { cn } from "cn";
 import { useEffect, useState } from "react";
 
-import { TicketStatusBadge } from "@/components/shared/ticket-status-badge";
+import { Notice } from "@/components/shared/notice";
 import { TicketTimeline } from "@/components/shared/ticket-timeline";
+import { VerticalTrack } from "@/components/shared/ticket-track";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { REQUEST_TYPE_LABELS, type PublicTicket } from "@/lib/domain/tickets";
 import type { PublicTicketEvent } from "@/lib/domain/ticket-events";
-
-type TrackingPanelProps = {
-  trackingToken: string;
-};
+import { getTicketTrack } from "@/lib/domain/ticket-track";
+import type { PublicTicket, TicketStage, TicketStatus } from "@/lib/domain/tickets";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 type TrackingResponse = { ticket: PublicTicket; history: PublicTicketEvent[] };
 
-export function TrackingPanel({ trackingToken }: TrackingPanelProps) {
-  const [ticket, setTicket] = useState<PublicTicket>();
-  const [history, setHistory] = useState<PublicTicketEvent[]>([]);
-  const [message, setMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+const statusHeadlines: Record<TicketStatus, string> = {
+  Baru: "Sudah kami terima",
+  Ditinjau: "Sedang ditinjau",
+  "Menunggu Informasi": "Menunggu informasi",
+  Dijadwalkan: "Sudah dijadwalkan",
+  Dikerjakan: "Sedang dikerjakan",
+  Selesai: "Sudah selesai",
+  "Ditolak / Dibatalkan": "Ditolak atau dibatalkan",
+};
 
-  const loadTicket = async () => {
-    setIsLoading(true);
-    setMessage("");
-    setTicket(undefined);
-    setHistory([]);
-    try {
-      const payload = await getTrackingTicket(trackingToken);
-      setTicket(payload.ticket);
-      setHistory(payload.history);
-    } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : "Tiket belum dapat dimuat. Silakan coba lagi.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+const stageHeadlines: Record<TicketStage, string> = {
+  "PRD & Aset": "Kebutuhan sedang disusun",
+  Inisialisasi: "Sistem sedang disiapkan",
+  Pengembangan: "Sedang dikembangkan",
+  Testing: "Sedang diuji",
+  UAT: "Uji coba oleh pengguna",
+};
+
+const panelTones: Partial<Record<TicketStatus, string>> = {
+  "Menunggu Informasi": "bg-warning-soft text-warning",
+  Selesai: "bg-success-soft text-success",
+  "Ditolak / Dibatalkan": "bg-muted text-muted-foreground",
+};
+
+export function TrackingPanel({ trackingToken }: { trackingToken: string }) {
+  const [detail, setDetail] = useState<TrackingResponse>();
+  const [message, setMessage] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     void getTrackingTicket(trackingToken)
-      .then((payload) => {
-        if (!active) return;
-        setTicket(payload.ticket);
-        setHistory(payload.history);
-      })
-      .catch((cause) => { if (active) setMessage(cause instanceof Error ? cause.message : "Tiket belum dapat dimuat. Silakan coba lagi."); })
-      .finally(() => { if (active) setIsLoading(false); });
+      .then((payload) => { if (active) setDetail(payload); })
+      .catch((cause) => { if (active) setMessage(cause instanceof Error ? cause.message : "Tiket belum dapat dimuat. Silakan coba lagi."); });
     return () => { active = false; };
-  }, [trackingToken]);
+  }, [trackingToken, attempt]);
+
+  if (detail) return <TicketProgress {...detail} />;
 
   return (
-    <section aria-labelledby="tracking-title" className="mx-auto w-full max-w-4xl">
-      <div className="max-w-2xl">
-        <p className="document-kicker">Lacak transmittal</p>
-        <h1 id="tracking-title" className="document-title mt-3 text-balance text-4xl sm:text-5xl">Progres request Anda.</h1>
-        <p className="mt-3 leading-7 text-muted-foreground">Berikut pembaruan terbaru dari tim engineer untuk request Anda.</p>
-      </div>
-
-      {isLoading ? <p role="status" className="mt-7 flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircleIcon aria-hidden="true" className="size-4 animate-spin" /> Memuat progres request...</p> : null}
-      {message ? <div role="status" className="mt-5 rounded-lg border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive">{message}</div> : null}
-      {ticket ? <TicketProgress ticket={ticket} history={history} /> : null}
-      {message && !isLoading ? <Button type="button" variant="outline" className="mt-4 h-11" onClick={() => void loadTicket()}>Coba lagi</Button> : null}
+    <section aria-labelledby="tracking-title" className="mx-auto w-full max-w-5xl">
+      <h1 id="tracking-title" className="page-title">Progres request</h1>
+      {message ? (
+        <div className="mt-6 max-w-xl">
+          <Notice tone="error">{message}</Notice>
+          <Button type="button" variant="outline" className="mt-4" onClick={() => { setMessage(""); setAttempt((current) => current + 1); }}>Coba lagi</Button>
+        </div>
+      ) : (
+        <div role="status" className="mt-6">
+          <span className="sr-only">Memuat progres request...</span>
+          <div aria-hidden="true" className="h-36 animate-pulse rounded-xl bg-accent-soft" />
+        </div>
+      )}
     </section>
   );
 }
@@ -74,36 +78,37 @@ async function getTrackingTicket(trackingToken: string): Promise<TrackingRespons
   return { ticket: payload.ticket, history: payload.history ?? [] };
 }
 
-function TicketProgress({ ticket, history }: { ticket: PublicTicket; history: PublicTicketEvent[] }) {
+function TicketProgress({ ticket, history }: TrackingResponse) {
+  const steps = getTicketTrack(ticket, history);
+
   return (
-    <Card className="document-panel mt-8 rounded-lg">
-      <CardHeader className="gap-4 border-b document-rule sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="font-mono text-xs font-semibold tracking-[0.14em] text-muted-foreground">{ticket.id}</p>
-          <CardTitle className="document-title mt-2 text-3xl">{ticket.title}</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">{REQUEST_TYPE_LABELS[ticket.type]}</p>
-        </div>
-        <TicketStatusBadge status={ticket.status} stage={ticket.stage} />
-      </CardHeader>
-      <CardContent className="grid gap-6 pt-6">
-        <div className="border-l border-accent bg-muted/40 p-5">
-          <p className="document-kicker">Pembaruan dari tim</p>
-          <p className="mt-2 leading-7 text-muted-foreground">{ticket.publicProgress}</p>
-        </div>
-        <div className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-2">
-          <p className="flex items-center gap-2"><CalendarClockIcon aria-hidden="true" className="size-4" /> Diperbarui {formatDate(ticket.updatedAt)}</p>
-          <p className="flex items-center gap-2"><ShieldCheckIcon aria-hidden="true" className="size-4" /> Detail teknis hanya untuk tim internal</p>
-        </div>
-        <section aria-labelledby="tracking-history-title" className="border-t document-rule pt-6">
-          <h2 id="tracking-history-title" className="text-lg font-semibold">Riwayat pembaruan</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Status dan pesan yang dibagikan oleh tim engineer.</p>
+    <section aria-labelledby="tracking-title" className="mx-auto w-full max-w-5xl">
+      <p className="text-[0.9375rem] text-muted-foreground tabular-nums">{ticket.id}</p>
+      <h1 id="tracking-title" className="mt-1 text-[1.625rem] leading-[1.2] font-semibold tracking-[-0.02em] break-words sm:text-[2.125rem]">{ticket.title}</h1>
+
+      <div className={cn("mt-6 rounded-xl p-5 sm:p-7", panelTones[ticket.status] ?? "bg-accent-soft text-accent-soft-foreground")}>
+        <h2 className="text-[1.25rem] leading-snug font-bold tracking-[-0.01em] text-foreground sm:text-[1.5rem]">{ticket.stage ? stageHeadlines[ticket.stage] : statusHeadlines[ticket.status]}</h2>
+        <p className="mt-2 max-w-[65ch] leading-7 break-words whitespace-pre-wrap text-foreground">{ticket.publicProgress}</p>
+        <p className="mt-3 text-sm">Diperbarui {formatDateTime(ticket.updatedAt)}</p>
+      </div>
+
+      <div className={cn("mt-10 grid gap-10", steps.length && "md:grid-cols-[17rem_minmax(0,1fr)] md:gap-16")}>
+        {steps.length ? (
+          <section aria-labelledby="journey-title">
+            <h2 id="journey-title" className="section-title mb-5">Perjalanan request</h2>
+            <VerticalTrack dense steps={steps.map((step) => ({
+              key: step.label,
+              title: step.label === "UAT" ? "UAT (uji coba pengguna)" : step.label,
+              meta: step.reachedAt ? formatDate(step.reachedAt) : undefined,
+              state: step.state,
+            }))} />
+          </section>
+        ) : null}
+        <section aria-labelledby="tracking-history-title">
+          <h2 id="tracking-history-title" className="section-title mb-5">Pesan dari tim</h2>
           <TicketTimeline events={history} createdAt={ticket.createdAt} />
         </section>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
