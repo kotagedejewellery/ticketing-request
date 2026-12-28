@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { TICKET_STATUSES } from "./tickets";
+import { optionalStage, TICKET_STATUSES } from "./tickets";
 
 const optionalText = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -15,17 +15,18 @@ export const ticketEventSchema = z.object({
   actorName: z.string().trim().min(1),
   previousStatus: z.enum(TICKET_STATUSES).optional(),
   status: z.enum(TICKET_STATUSES),
+  stage: optionalStage,
   publicProgress: z.string().trim().min(1),
   technicalClassification: optionalText,
 });
 
 export type TicketEvent = z.infer<typeof ticketEventSchema>;
 export type TicketEventActor = Pick<TicketEvent, "actorId" | "actorName">;
-export type PublicTicketEvent = Pick<TicketEvent, "id" | "createdAt" | "status" | "publicProgress"> & { initial: boolean };
+export type PublicTicketEvent = Pick<TicketEvent, "id" | "createdAt" | "status" | "stage" | "publicProgress"> & { initial: boolean };
 
 export function createTicketEvent(
   ticketId: string,
-  changes: Pick<TicketEvent, "status" | "publicProgress" | "technicalClassification">,
+  changes: Pick<TicketEvent, "status" | "stage" | "publicProgress" | "technicalClassification">,
   actor: TicketEventActor,
   previousStatus?: TicketEvent["status"],
   now = new Date(),
@@ -45,6 +46,7 @@ export function getPublicTicketEvent(event: TicketEvent): PublicTicketEvent {
     id: event.id,
     createdAt: event.createdAt,
     status: event.status,
+    stage: event.stage,
     publicProgress: event.publicProgress,
     initial: event.actorId === "system" && !event.previousStatus,
   };

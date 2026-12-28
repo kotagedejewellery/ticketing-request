@@ -20,7 +20,7 @@ function TimelineEntry({ event, internal }: { event: TimelineEvent; internal: bo
   const initial = "initial" in event ? event.initial : "actorId" in event && event.actorId === "system" && !previousStatus;
   const title = initial ? "Request diterima" : previousStatus && previousStatus !== event.status ? "Status diperbarui" : "Progres diperbarui";
 
-  return <li className="relative pl-5 pb-7 last:pb-0"><TimelineMarker /><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-medium">{title}</p><p className="mt-1 text-sm text-muted-foreground">{formatDate(event.createdAt)}{internal && actorName ? ` · ${actorName}` : ""}</p></div><TicketStatusBadge status={event.status} /></div><p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{event.publicProgress}</p></li>;
+  return <li className="relative pl-5 pb-7 last:pb-0"><TimelineMarker /><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-medium">{title}</p><p className="mt-1 text-sm text-muted-foreground">{formatDate(event.createdAt)}{internal && actorName ? ` · ${actorName}` : ""}</p></div><TicketStatusBadge status={event.status} stage={event.stage} /></div><p className="mt-3 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{event.publicProgress}</p></li>;
 }
 
 function TimelineMarker() {

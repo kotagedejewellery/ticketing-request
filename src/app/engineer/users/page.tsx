@@ -6,5 +6,5 @@ import { getActiveSessionUser } from "@/lib/security/session";
 export default async function UsersPage() {
   const user = await getActiveSessionUser();
   if (!user || user.role !== "admin") redirect("/engineer");
-  return <AdminManagement user={user} section="users" />;
+  return <AdminManagement user={user} />;
 }

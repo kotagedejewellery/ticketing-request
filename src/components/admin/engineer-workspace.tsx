@@ -28,8 +28,8 @@ export function EngineerWorkspace({ user, children }: EngineerWorkspaceProps) {
   const items: NavigationItem[] = [
     { href: "/engineer", label: "Ringkasan", icon: LayoutDashboardIcon, exact: true },
     { href: "/engineer/tickets", label: "Tiket masuk", icon: ClipboardListIcon },
+    { href: "/engineer/systems", label: "Sistem", icon: WrenchIcon },
     ...(user.role === "admin" ? [
-      { href: "/engineer/systems", label: "Sistem form", icon: WrenchIcon },
       { href: "/engineer/users", label: "User engineer", icon: UsersRoundIcon },
     ] : []),
   ];

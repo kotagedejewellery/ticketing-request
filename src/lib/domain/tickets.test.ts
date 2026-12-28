@@ -8,6 +8,7 @@ import {
   getPublicTicket,
   getSafeExternalUrl,
   newSystemRequestSchema,
+  ticketChangesSchema,
 } from "./tickets";
 
 describe("request schemas", () => {
@@ -107,6 +108,38 @@ describe("changeTicket", () => {
       technicalClassification: "Perubahan data input",
       updatedAt: "2026-09-26T08:00:00.000Z",
     });
+  });
+});
+
+describe("work stage", () => {
+  const now = new Date("2026-12-28T03:00:00.000Z");
+  const enhancement = createTicket({ type: "enhancement", requesterName: "Nadia", division: "Marketing", systemName: "CRM", requestedChange: "Tambah kolom.", reason: "Evaluasi.", urgency: "Tinggi" }, now);
+  const bug = createTicket({ type: "bug", reporterName: "Dimas", division: "Produksi", affectedSystem: "ERP", incident: "Error.", since: "Pagi ini", workImpact: "Tidak" }, now);
+  const progress = { publicProgress: "Sedang diuji." };
+
+  it("is shared with the requester while the ticket is being worked on", () => {
+    const [ticket] = changeTicket([enhancement], enhancement.id, { ...progress, status: "Dikerjakan", stage: "Testing" });
+
+    expect(getPublicTicket(ticket)).toMatchObject({ status: "Dikerjakan", stage: "Testing" });
+  });
+
+  it("is removed when the ticket is no longer being worked on", () => {
+    const [working] = changeTicket([enhancement], enhancement.id, { ...progress, status: "Dikerjakan", stage: "UAT" });
+
+    expect(changeTicket([working], working.id, { ...progress, status: "Selesai" })[0].stage).toBeUndefined();
+    expect(changeTicket([working], working.id, { ...progress, status: "Menunggu Informasi", stage: "UAT" })[0].stage).toBeUndefined();
+  });
+
+  it("does not apply to error reports", () => {
+    expect(changeTicket([bug], bug.id, { ...progress, status: "Dikerjakan", stage: "Testing" })[0].stage).toBeUndefined();
+  });
+
+  it("accepts only known stages, and an empty choice clears it", () => {
+    expect(ticketChangesSchema.safeParse({ ...progress, status: "Dikerjakan", stage: "Desain" }).success).toBe(false);
+    const [working] = changeTicket([enhancement], enhancement.id, { ...progress, status: "Dikerjakan", stage: "UAT" });
+    const cleared = ticketChangesSchema.parse({ ...progress, status: "Dikerjakan", stage: "" });
+
+    expect(changeTicket([working], working.id, cleared)[0].stage).toBeUndefined();
   });
 });
 

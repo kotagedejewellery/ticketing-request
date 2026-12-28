@@ -65,7 +65,7 @@ function TicketList({ tickets }: { tickets: Ticket[] }) {
       <p className="font-mono text-xs text-muted-foreground">{ticket.id}</p>
       <div className="min-w-0"><p className="truncate font-medium">{getTicketTitle(ticket)}</p><p className="mt-1 line-clamp-1 text-sm text-muted-foreground">{getTicketSummary(ticket)}</p></div>
       <p className="text-sm">{getRequesterName(ticket)} <span className="text-muted-foreground">· {ticket.division}</span></p>
-      <span className="flex items-center justify-between gap-3"><TicketStatusBadge status={ticket.status} /><ArrowUpRightIcon aria-hidden="true" className="size-4 text-muted-foreground" /></span>
+      <span className="flex items-center justify-between gap-3"><TicketStatusBadge status={ticket.status} stage={ticket.stage} /><ArrowUpRightIcon aria-hidden="true" className="size-4 text-muted-foreground" /></span>
     </Link>)}
   </div>;
 }

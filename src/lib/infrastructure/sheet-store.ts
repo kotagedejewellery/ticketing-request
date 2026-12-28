@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { google } from "googleapis";
+import { google, type sheets_v4 } from "googleapis";
 
 import {
   getInitialAdminPassword,
@@ -18,7 +18,9 @@ import {
   changeTicket,
   createTicket,
   getRequesterName,
+  getSafeExternalUrl,
   getTicketTitle,
+  nextTicketSequence,
   ticketRecordSchema,
   type RequestInput,
   type Ticket,
@@ -43,12 +45,12 @@ const TICKET_HEADERS = [
 ] as const;
 
 const LEGACY_TICKET_HEADERS = ["id", "payload"] as const;
-const TICKET_EVENT_HEADERS = ["id", "ticketId", "createdAt", "actorId", "actorName", "previousStatus", "status", "publicProgress", "technicalClassification"] as const;
+const TICKET_EVENT_HEADERS = ["id", "ticketId", "createdAt", "actorId", "actorName", "previousStatus", "status", "publicProgress", "technicalClassification", "stage"] as const;
 
 const TABS = {
   tickets: { title: "Tickets", headers: TICKET_HEADERS },
   ticketEvents: { title: "TicketEvents", headers: TICKET_EVENT_HEADERS },
-  systems: { title: "Systems", headers: ["id", "name", "active", "createdAt", "updatedAt"] },
+  systems: { title: "Systems", headers: ["id", "name", "active", "createdAt", "updatedAt", "type", "url"] },
   users: { title: "EngineerUsers", headers: ["id", "username", "name", "role", "active", "passwordHash", "createdAt", "updatedAt"] },
 } as const;
 
@@ -72,19 +74,21 @@ async function client() {
     key: privateKey,
     scopes: ["https://www.googleapis.com/auth/spreadsheets"],
   });
-  return google.sheets({ version: "v4", auth });
+  return google.sheets({ version: "v4", auth, timeout: 30_000 });
 }
 
 async function ensureTab(tab: SheetTab) {
   const sheets = await client();
   const { spreadsheetId } = configuration();
   const metadata = await sheets.spreadsheets.get({ spreadsheetId, fields: "sheets.properties" });
-  const exists = metadata.data.sheets?.some((sheet) => sheet.properties?.title === tab.title);
-  if (!exists) {
-    await sheets.spreadsheets.batchUpdate({
+  const existing = metadata.data.sheets?.find((sheet) => sheet.properties?.title === tab.title);
+  let sheetId = existing?.properties?.sheetId;
+  if (!existing) {
+    const created = await sheets.spreadsheets.batchUpdate({
       spreadsheetId,
       requestBody: { requests: [{ addSheet: { properties: { title: tab.title } } }] },
     });
+    sheetId = created.data.replies?.[0]?.addSheet?.properties?.sheetId;
   }
 
   const header = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${tab.title}!1:1` });
@@ -100,13 +104,14 @@ async function ensureTab(tab: SheetTab) {
       requestBody: { values: [[...tab.headers]] },
     });
   }
-  return { sheets, spreadsheetId, wasCreated: !exists };
+  if (sheetId === undefined || sheetId === null) throw new Error(`Tab ${tab.title} tidak dapat dikenali.`);
+  return { sheets, spreadsheetId, sheetId, wasCreated: !existing };
 }
 
 async function readRows(tab: SheetTab) {
-  const { sheets, spreadsheetId, wasCreated } = await ensureTab(tab);
+  const { sheets, spreadsheetId, sheetId, wasCreated } = await ensureTab(tab);
   const response = await sheets.spreadsheets.values.get({ spreadsheetId, range: `${tab.title}!A2:Z` });
-  return { rows: response.data.values ?? [], wasCreated };
+  return { rows: response.data.values ?? [], sheetId, wasCreated };
 }
 
 async function appendRow(tab: SheetTab, row: string[]) {
@@ -138,55 +143,93 @@ async function clearRow(tab: SheetTab, row: number) {
   });
 }
 
+/** Applies every request or none of them, so a ticket is never stored without its history. */
+async function writeAtomically(requests: sheets_v4.Schema$Request[]) {
+  const sheets = await client();
+  const { spreadsheetId } = configuration();
+  await sheets.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests } });
+}
+
+function toCells(row: string[]): sheets_v4.Schema$RowData {
+  return { values: row.map((stringValue) => ({ userEnteredValue: { stringValue } })) };
+}
+
 export async function listTickets() {
-  const rows = await readTicketRows();
+  const { rows } = await readTicketRows();
   return rows
     .map((row) => row.value)
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
 export async function getTicket(ticketId: string) {
-  const rows = await readTicketRows();
+  const { rows } = await readTicketRows();
   return rows.find((row) => row.value.id === ticketId)?.value;
 }
 
 export async function getTicketByTrackingToken(trackingToken: string) {
-  const rows = await readTicketRows();
+  const { rows } = await readTicketRows();
   return rows.find((row) => row.value.trackingToken === trackingToken)?.value;
 }
 
-export async function createStoredTicket(request: RequestInput) {
-  const tickets = await listTickets();
+let lastTicketCreation: Promise<unknown> = Promise.resolve();
+
+/** Creates tickets one at a time so each number is stored before the next is chosen. Holds within one app process only. */
+export function createStoredTicket(request: RequestInput): Promise<Ticket> {
+  const creation = lastTicketCreation.then(() => storeNewTicket(request));
+  lastTicketCreation = creation.catch(() => undefined);
+  return creation;
+}
+
+async function storeNewTicket(request: RequestInput) {
+  const tickets = await readRows(TABS.tickets);
+  const events = await readRows(TABS.ticketEvents);
+  const usedIds = [...tickets.rows.map((row) => row[0]), ...events.rows.map((row) => row[1])].map(String);
   const now = new Date();
-  const datePrefix = now.toISOString().slice(0, 10).replaceAll("-", "");
-  const sequence = tickets.filter((ticket) => ticket.id.startsWith(`IRH-${datePrefix}`)).length + 1;
+  const trackingToken = randomBytes(24).toString("base64url");
   const ticket = ticketRecordSchema.parse({
-    ...createTicket(request, now, sequence),
-    trackingToken: randomBytes(24).toString("base64url"),
+    ...createTicket(request, now, nextTicketSequence(usedIds, now)),
+    trackingToken,
   });
-  await appendRow(TABS.tickets, ticketToRow(ticket));
-  await appendTicketEvent(createTicketEvent(
+  const event = createTicketEvent(
     ticket.id,
     { status: ticket.status, publicProgress: ticket.publicProgress, technicalClassification: ticket.technicalClassification },
     { actorId: "system", actorName: "Sistem" },
-  ));
+  );
+
+  try {
+    await writeAtomically([
+      { appendCells: { sheetId: tickets.sheetId, rows: [toCells(ticketToRow(ticket))], fields: "userEnteredValue" } },
+      { appendCells: { sheetId: events.sheetId, rows: [toCells(ticketEventToRow(event))], fields: "userEnteredValue" } },
+    ]);
+  } catch (cause) {
+    // The write may have been stored even though its response was lost.
+    const stored = await getTicketByTrackingToken(trackingToken).catch(() => undefined);
+    if (!stored) throw cause;
+  }
   return ticket;
 }
 
 export async function updateStoredTicket(ticketId: string, changes: TicketChanges, actor: TicketEventActor) {
-  const stored = await readTicketRows();
+  const { rows: stored, sheetId } = await readTicketRows();
   const current = stored.find((row) => row.value.id === ticketId);
   if (!current) throw new Error("Tiket tidak ditemukan.");
+  if (changes.systemId && changes.systemId !== current.value.systemId && !(await listSystems(true)).some((system) => system.id === changes.systemId)) {
+    throw new Error("Sistem tidak ditemukan.");
+  }
 
   const nextTicket = changeTicket([current.value], ticketId, changes)[0];
   const ticket = ticketRecordSchema.parse(nextTicket);
-  await overwriteRow(TABS.tickets, current.row, ticketToRow(ticket));
-  await appendTicketEvent(createTicketEvent(
+  const event = createTicketEvent(
     ticket.id,
-    { status: ticket.status, publicProgress: ticket.publicProgress, technicalClassification: ticket.technicalClassification },
+    { status: ticket.status, publicProgress: ticket.publicProgress, technicalClassification: ticket.technicalClassification, stage: ticket.stage },
     actor,
     current.value.status,
-  ));
+  );
+  const events = await ensureTab(TABS.ticketEvents);
+  await writeAtomically([
+    { updateCells: { start: { sheetId, rowIndex: current.row - 1, columnIndex: 0 }, rows: [toCells(ticketToRow(ticket))], fields: "userEnteredValue" } },
+    { appendCells: { sheetId: events.sheetId, rows: [toCells(ticketEventToRow(event))], fields: "userEnteredValue" } },
+  ]);
   return ticket;
 }
 
@@ -194,7 +237,7 @@ export async function listTicketEvents(ticketId: string) {
   const { rows } = await readRows(TABS.ticketEvents);
   return rows
     .map((row) => ticketEventSchema.safeParse({
-      id: row[0], ticketId: row[1], createdAt: row[2], actorId: row[3], actorName: row[4], previousStatus: row[5], status: row[6], publicProgress: row[7], technicalClassification: row[8],
+      id: row[0], ticketId: row[1], createdAt: row[2], actorId: row[3], actorName: row[4], previousStatus: row[5] || undefined, status: row[6], publicProgress: row[7], technicalClassification: row[8], stage: row[9],
     }))
     .flatMap((result) => result.success && result.data.ticketId === ticketId ? [result.data] : [])
     .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
@@ -300,18 +343,18 @@ export async function deleteEngineerUser(userId: string) {
   await clearRow(TABS.users, current.row);
 }
 
-async function readTicketRows(): Promise<RowWithIndex<Ticket>[]> {
-  const { rows } = await readRows(TABS.tickets);
-  return rows.flatMap((row, index) => {
+async function readTicketRows(): Promise<{ rows: RowWithIndex<Ticket>[]; sheetId: number }> {
+  const { rows, sheetId } = await readRows(TABS.tickets);
+  return { sheetId, rows: rows.flatMap((row, index) => {
     const result = ticketRecordSchema.safeParse(parseJson(row[TICKET_HEADERS.length - 1] ?? row[1]));
     return result.success ? [{ value: result.data, row: index + 2 }] : [];
-  });
+  }) };
 }
 
 async function readSystemRows(): Promise<{ rows: RowWithIndex<ManagedSystem>[]; wasCreated: boolean }> {
   const { rows, wasCreated } = await readRows(TABS.systems);
   return { wasCreated, rows: rows.flatMap((row, index) => {
-    const result = systemRecordSchema.safeParse({ id: row[0], name: row[1], active: row[2] === "true", createdAt: row[3], updatedAt: row[4] });
+    const result = systemRecordSchema.safeParse({ id: row[0], name: row[1], active: row[2] === "true", createdAt: row[3], updatedAt: row[4], type: row[5], url: getSafeExternalUrl(row[6]) });
     return result.success ? [{ value: result.data, row: index + 2 }] : [];
   }) };
 }
@@ -346,7 +389,7 @@ async function readUserRows(): Promise<RowWithIndex<EngineerUser>[]> {
 }
 
 function systemToRow(system: ManagedSystem) {
-  return [system.id, system.name, String(system.active), system.createdAt, system.updatedAt];
+  return [system.id, system.name, String(system.active), system.createdAt, system.updatedAt, system.type ?? "", system.url ?? ""];
 }
 
 function userToRow(user: EngineerUser) {
@@ -373,11 +416,7 @@ function ticketToRow(ticket: Ticket) {
 }
 
 function ticketEventToRow(event: TicketEvent) {
-  return [event.id, event.ticketId, event.createdAt, event.actorId, event.actorName, event.previousStatus ?? "", event.status, event.publicProgress, event.technicalClassification ?? ""];
-}
-
-async function appendTicketEvent(event: TicketEvent) {
-  await appendRow(TABS.ticketEvents, ticketEventToRow(event));
+  return [event.id, event.ticketId, event.createdAt, event.actorId, event.actorName, event.previousStatus ?? "", event.status, event.publicProgress, event.technicalClassification ?? "", event.stage ?? ""];
 }
 
 function getTicketSystemName(ticket: Ticket) {

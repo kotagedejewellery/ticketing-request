@@ -4,7 +4,8 @@ export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    return Response.json({ systems: await listSystems() });
+    const systems = (await listSystems()).map(({ id, name, active, createdAt, updatedAt }) => ({ id, name, active, createdAt, updatedAt }));
+    return Response.json({ systems });
   } catch {
     return Response.json({ message: "Daftar sistem belum dapat dimuat." }, { status: 503 });
   }

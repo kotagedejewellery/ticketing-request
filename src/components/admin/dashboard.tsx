@@ -69,7 +69,7 @@ function RecentTickets({ tickets }: { tickets: Ticket[] }) {
     {tickets.map((ticket) => <Link key={ticket.id} href={`/engineer/tickets/${encodeURIComponent(ticket.id)}`} className="grid gap-3 py-5 transition-colors hover:bg-muted/50 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:px-4">
       <p className="font-mono text-xs text-muted-foreground">{ticket.id}</p>
       <div className="min-w-0"><p className="truncate font-medium">{getTicketTitle(ticket)}</p><p className="mt-1 truncate text-sm text-muted-foreground">{getRequesterName(ticket)} · {ticket.division}</p></div>
-      <TicketStatusBadge status={ticket.status} />
+      <TicketStatusBadge status={ticket.status} stage={ticket.stage} />
     </Link>)}
   </div>;
 }

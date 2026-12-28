@@ -27,9 +27,11 @@ Aplikasi web internal berbahasa Indonesia, digunakan di desktop maupun ponsel. R
 
 - Tiga alur form: Request Sistem Baru, Request Pengembangan Sistem, dan Error / Bug / Debugging.
 - Nomor tiket, validasi form, tracking requester, dashboard monitoring/filter/detail, serta pembaruan status dan ringkasan progres.
+- Tahap pengerjaan (PRD & Aset, Inisialisasi, Pengembangan, Testing, UAT) untuk tiket sistem baru dan pengembangan yang berstatus Dikerjakan; requester melihatnya di halaman pelacakan.
+- Manajemen sistem: satu sistem memiliki banyak tiket; kondisi dan pekerjaan aktifnya dihitung dari tiket yang terhubung.
 - Google Sheets adalah satu-satunya penyimpanan tiket, daftar sistem, dan user engineer; aplikasi tidak menggunakan database ataupun `localStorage` untuk data operasional.
 - Notifikasi tiket baru dikirim melalui Fonnte setelah tiket tersimpan; kegagalan notifikasi tidak membatalkan tiket.
-- Requester hanya memakai menu Request dan Lacak. Dashboard hanya tersedia untuk engineer yang login; admin dapat mengelola sistem form dan user engineer.
+- Requester hanya memakai menu Request dan Lacak. Dashboard hanya tersedia untuk engineer yang login; semua engineer dapat melihat sistem, sedangkan admin mengelola sistem dan user engineer.
 - Tidak menggunakan database. Requester tidak diwajibkan mengisi severity, environment, stack trace, endpoint, atau database.
 - Keputusan yang masih terbuka: lokasi penyimpanan lampiran dan nomor/grup Fonnte tujuan operasional.
 

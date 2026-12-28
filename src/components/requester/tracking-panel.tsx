@@ -83,7 +83,7 @@ function TicketProgress({ ticket, history }: { ticket: PublicTicket; history: Pu
           <CardTitle className="document-title mt-2 text-3xl">{ticket.title}</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">{REQUEST_TYPE_LABELS[ticket.type]}</p>
         </div>
-        <TicketStatusBadge status={ticket.status} />
+        <TicketStatusBadge status={ticket.status} stage={ticket.stage} />
       </CardHeader>
       <CardContent className="grid gap-6 pt-6">
         <div className="border-l border-accent bg-muted/40 p-5">

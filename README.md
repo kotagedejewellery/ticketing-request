@@ -1,37 +1,160 @@
 # Internal Request Hub
 
-Aplikasi web sederhana untuk menerima, melacak, dan memantau request internal terkait sistem baru, pengembangan sistem, serta error/bug.
+Aplikasi web internal PT KotaGede Jewellery untuk mengajukan, melacak, dan menangani request terkait sistem: pembuatan sistem baru, pengembangan sistem yang sudah ada, dan laporan error/bug.
 
-## Fitur versi ini
+## Kegunaan
 
-- Tiga formulir terpisah sesuai jenis request, dengan validasi Zod.
-- Nomor tiket otomatis dan halaman tracking requester.
-- Dashboard engineer: ringkasan status, filter, detail tiket, serta pembaruan status/progres.
-- Requester hanya memiliki menu **Request** dan **Lacak**; dashboard berada di balik login engineer.
-- Daftar sistem form dan user engineer dikelola admin melalui spreadsheet.
-- Pemisahan informasi progres requester dari klasifikasi teknis internal.
-- Google Sheets sebagai satu-satunya penyimpanan utama, tanpa database.
-- Notifikasi tiket baru melalui Fonnte bila token dan target telah dikonfigurasi.
+Tanpa satu tempat bersama, request mudah tercecer di chat pribadi dan pemohon sulit mengetahui perkembangannya. Aplikasi ini:
+
+- mengumpulkan semua request di satu tempat dengan nomor tiket;
+- memudahkan karyawan non-teknis melapor dengan bahasa sehari-hari;
+- memberi tim engineer satu dashboard untuk meninjau dan memperbarui tiket;
+- menunjukkan sistem apa saja yang dimiliki dan pekerjaan yang sedang berjalan di masing-masing;
+- memungkinkan pemohon memantau progres tanpa harus bertanya langsung.
+
+## Pengguna
+
+| Peran | Login | Yang dapat dilakukan |
+| --- | --- | --- |
+| Requester | Tidak | Mengirim request dan memantau progres melalui tautan pelacakan. |
+| Engineer | Ya | Melihat, mencari, dan memperbarui tiket, serta melihat daftar sistem. |
+| Admin | Ya | Semua akses engineer, ditambah mengelola daftar sistem dan user engineer. |
+
+## Cara kerja
+
+1. Requester membuka halaman utama, memilih jenis request, lalu mengisi formulir.
+2. Aplikasi memvalidasi data, membuat nomor tiket (contoh: `IRH-20261228-001`), dan menyimpannya ke Google Sheets.
+3. Notifikasi tiket baru dikirim ke WhatsApp melalui Fonnte. Jika pengiriman gagal, tiket tetap tersimpan.
+4. Requester membuka tautan pelacakan dari halaman konfirmasi. **Simpan tautan ini**, karena tiket tidak dapat dicari dengan nomor tiket.
+5. Engineer meninjau tiket, lalu memperbarui status dan progres.
+6. Pembaruan langsung dapat dilihat requester saat membuka atau memuat ulang halaman pelacakan.
+
+## Fitur
+
+### Pengajuan request
+
+| Jenis | Informasi utama yang diminta |
+| --- | --- |
+| Sistem Baru | Nama kebutuhan, masalah saat ini, hasil yang diharapkan, calon pengguna, urgensi, dan deadline (opsional). |
+| Pengembangan Sistem | Sistem terkait, perubahan yang diinginkan, alasan, dan urgensi. |
+| Error / Bug | Sistem bermasalah, kejadian, sejak kapan, dampak pada pekerjaan, dan keterangan tambahan (opsional). |
+
+Semua formulir meminta nama dan divisi, serta menerima tautan lampiran (opsional).
+
+### Pelacakan
+
+- Menampilkan status, tahap pengerjaan, pesan progres, waktu pembaruan, dan riwayat tiket.
+- Tautan memakai token acak, sehingga tidak dapat ditebak dari nomor tiket.
+- Klasifikasi teknis dan nama engineer tidak ditampilkan kepada requester.
+
+### Dashboard engineer
+
+- Ringkasan jumlah tiket yang perlu ditinjau, dalam proses, dan selesai, beserta enam tiket terbaru.
+- Pencarian tiket serta filter jenis request, status, dan divisi.
+- Detail lengkap pengajuan dan riwayat perubahan.
+- Pembaruan status, tahap pengerjaan, sistem terkait, progres untuk requester, dan klasifikasi teknis internal.
+
+### Manajemen sistem
+
+Satu sistem dapat memiliki banyak tiket. Halaman **Sistem** menampilkan semua sistem beserta tipe, kondisi, jumlah pekerjaan aktif, dan tahapnya. Detail tiap sistem memuat URL produksi, pekerjaan aktif, dan riwayat pekerjaannya.
+
+Kondisi dihitung dari tiket, tidak diisi manual:
+
+- **Dalam pengembangan:** ada tiket Sistem Baru yang terhubung dan belum selesai atau dibatalkan.
+- **Berjalan:** selain kondisi di atas, termasuk saat ada pengembangan atau perbaikan bug.
+
+Tiket pengembangan dan bug terhubung otomatis jika nama sistemnya sama dengan daftar. Tiket Sistem Baru dihubungkan dengan cara ini: admin menambahkan sistemnya, lalu engineer memilihnya pada kolom **Sistem terkait** di detail tiket.
+
+### Administrasi (khusus admin)
+
+- **Sistem:** menambah sistem, mengubah tipe dan URL produksi, menentukan apakah sistem tampil di formulir, dan menghapus sistem.
+- **User engineer:** menambah user, mengubah role, mengaktifkan/menonaktifkan, dan menghapus user. Minimal satu admin aktif harus selalu tersedia.
+
+### Keamanan
+
+- Password disimpan dalam bentuk hash (scrypt).
+- Sesi login memakai cookie HTTP-only yang berlaku 8 jam. Status aktif dan role user diperiksa ulang pada setiap akses.
+- Login dibatasi 5 kali gagal dalam 15 menit per alamat klien.
+
+## Status tiket
+
+| Status | Arti |
+| --- | --- |
+| Baru | Tiket masuk dan belum ditinjau. |
+| Ditinjau | Engineer sedang memahami request. |
+| Menunggu Informasi | Requester perlu memberikan informasi tambahan. |
+| Dijadwalkan | Request diterima dan menunggu pengerjaan. |
+| Dikerjakan | Pengerjaan atau investigasi sedang berlangsung. |
+| Selesai | Request atau perbaikan telah selesai. |
+| Ditolak / Dibatalkan | Request tidak dikerjakan. |
+
+### Tahap pengerjaan
+
+Saat berstatus **Dikerjakan**, tiket Sistem Baru dan Pengembangan dapat diberi tahap sesuai skema Divisi IT. Tahap terhapus otomatis jika statusnya berubah, dan tidak berlaku untuk tiket bug.
+
+| Tahap | Pekerjaan |
+| --- | --- |
+| PRD & Aset | Dokumen bisnis (PRD) dan pengumpulan aset |
+| Inisialisasi | Desain sistem, arsitektur, database, dan tech stack |
+| Pengembangan | Mockup/desain UI, backend, dan database |
+| Testing | Testing dan review setiap fitur atau modul, serta UAT AI |
+| UAT | Pengujian oleh user dan debugging |
+
+Setelah UAT selesai, ubah status tiket menjadi **Selesai**. Pekerjaan maintenance berikutnya dicatat sebagai tiket baru.
+
+## Teknologi dan struktur
+
+Next.js App Router, React, TypeScript, Tailwind CSS v4, shadcn/ui, Zod, dan Vitest. Data disimpan di Google Sheets, tanpa database.
+
+```text
+src/app/                 Halaman dan API
+src/components/          Tampilan requester, engineer/admin, dan komponen bersama
+src/lib/domain/          Validasi dan aturan bisnis
+src/lib/infrastructure/  Integrasi Google Sheets dan Fonnte
+src/lib/security/        Sesi dan pembatasan login
+```
+
+Tab berikut dibuat otomatis di spreadsheet saat pertama kali dibutuhkan:
+
+| Tab | Isi |
+| --- | --- |
+| `Tickets` | Data tiket |
+| `TicketEvents` | Riwayat perubahan tiket |
+| `Systems` | Daftar sistem, termasuk tipe dan URL produksi |
+| `EngineerUsers` | User engineer dan admin |
+
+> Ubah tiket melalui dashboard, bukan langsung di spreadsheet. Aplikasi membaca tiket dari kolom `payload`, sehingga perubahan manual pada kolom lain tidak berpengaruh.
 
 ## Menjalankan aplikasi
 
-```bash
-npm install
-npm run dev
-```
+1. Aktifkan Google Sheets API pada project Google Cloud dan siapkan service account.
+2. Bagikan spreadsheet kepada email service account tersebut sebagai **Editor**.
+3. Buat file `.env.local` di root project:
 
-Buka `http://localhost:3000`.
+   | Variabel | Wajib | Keterangan |
+   | --- | --- | --- |
+   | `GOOGLE_SHEETS_ID` | Ya | ID spreadsheet |
+   | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | Ya | Email service account |
+   | `GOOGLE_PRIVATE_KEY` | Ya | Private key service account; baris baru boleh ditulis sebagai `\n` |
+   | `AUTH_SECRET` | Ya | Teks acak minimal 32 karakter untuk menandatangani sesi |
+   | `INITIAL_ADMIN_PASSWORD` | Ya, untuk setup awal | Password akun `admin` pertama, minimal 12 karakter |
+   | `FONNTE_TOKEN` | Tidak | Token Fonnte |
+   | `FONNTE_TARGET` | Tidak | Nomor atau ID grup WhatsApp tujuan |
 
-## Konfigurasi production
+   Notifikasi WhatsApp hanya aktif jika kedua variabel Fonnte diisi. Untuk pengembangan, gunakan spreadsheet terpisah dari production.
 
-1. Salin `.env.example` menjadi `.env.local`, lalu isi seluruh nilainya.
-2. Aktifkan Google Sheets API pada Google Cloud project dan bagikan spreadsheet target kepada `GOOGLE_SERVICE_ACCOUNT_EMAIL` sebagai Editor.
-3. Saat aplikasi pertama kali memuat user engineer, akun `admin` dibuat dengan password dari `INITIAL_ADMIN_PASSWORD`. Setelah itu admin dapat menambah, mengubah role, serta mengaktifkan/nonaktifkan user dari dashboard.
-4. Isi `FONNTE_TOKEN` dan `FONNTE_TARGET` (nomor atau ID grup) untuk menerima notifikasi tiket baru.
+4. Pasang dependensi dan jalankan:
 
-Google Sheets akan membuat tab `Tickets`, `Systems`, dan `EngineerUsers` secara otomatis. Jangan pernah menyimpan token atau password di source code maupun melakukan commit pada `.env.local`.
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-## Perintah verifikasi
+5. Buka `http://localhost:3000`. Engineer masuk melalui `/login`. Akun `admin` dibuat otomatis jika belum ada user.
+
+Jangan menyimpan token, password, atau private key di source code, dan jangan melakukan commit pada `.env.local`.
+
+## Pemeriksaan kode
 
 ```bash
 npm test
@@ -39,12 +162,21 @@ npm run lint
 npm run build
 ```
 
-## Stack
+## Deployment
 
-Next.js App Router, TypeScript, Tailwind CSS v4, shadcn/ui, Zod, dan Vitest.
+Setiap push ke `main` otomatis di-deploy ke VPS dengan Docker Compose melalui [GitHub Actions](.github/workflows/deploy.yml). Workflow ini tidak menjalankan test, jadi lakukan pemeriksaan kode sebelum push. File Docker tidak disimpan di repository ini.
 
-## Batas implementasi saat ini
+## Keterbatasan saat ini
 
-Aplikasi memerlukan kredensial Google Sheets dan Fonnte sebelum dapat digunakan. Saat konfigurasi belum tersedia, request tidak akan disimpan; tidak ada fallback `localStorage` agar data tidak terpecah antarperangkat.
+- Lampiran hanya berupa tautan; unggah file belum tersedia.
+- Tautan pelacakan yang hilang tidak dapat dipulihkan sendiri oleh requester.
+- Notifikasi WhatsApp hanya dikirim untuk tiket baru, bukan perubahan status.
+- Nomor tiket dijamin unik selama hanya satu instance aplikasi yang menulis ke spreadsheet yang sama.
+- Tanggal pada nomor tiket memakai UTC, sehingga tiket pukul 00.00–06.59 WIB memakai tanggal hari sebelumnya.
 
-Lihat [PRD](docs/PRD-ticketing-request.md) dan [rencana implementasi](tasks/plan.md) untuk scope dan keputusan yang masih terbuka.
+## Dokumen terkait
+
+- [PRODUCT.md](PRODUCT.md): tujuan dan prinsip produk
+- [PRD](docs/PRD-ticketing-request.md): kebutuhan awal; sebagian belum sesuai dengan implementasi
+- [DESIGN.md](DESIGN.md): panduan desain
+- [AGENTS.md](AGENTS.md): aturan kerja untuk AI agent

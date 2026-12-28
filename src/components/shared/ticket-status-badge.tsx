@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { TicketStatus } from "@/lib/domain/tickets";
+import type { TicketStage, TicketStatus } from "@/lib/domain/tickets";
 
 const statusClasses: Record<TicketStatus, string> = {
   Baru: "border-border bg-muted text-foreground",
@@ -11,6 +11,6 @@ const statusClasses: Record<TicketStatus, string> = {
   "Ditolak / Dibatalkan": "border-destructive/25 bg-destructive/10 text-destructive",
 };
 
-export function TicketStatusBadge({ status }: { status: TicketStatus }) {
-  return <Badge variant="outline" className={statusClasses[status]}>{status}</Badge>;
+export function TicketStatusBadge({ status, stage }: { status: TicketStatus; stage?: TicketStage }) {
+  return <Badge variant="outline" className={statusClasses[status]}>{status}{stage ? ` · ${stage}` : ""}</Badge>;
 }

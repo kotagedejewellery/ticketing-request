@@ -2,11 +2,11 @@ import { z } from "zod";
 
 
 const requiredText = (message: string) => z.string().trim().min(1, message);
-const optionalText = z.preprocess(
+export const optionalText = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   z.string().trim().min(1).optional(),
 );
-const optionalHttpUrl = z.preprocess(
+export const optionalHttpUrl = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   z.url("Masukkan tautan yang valid.")
     .refine((value) => getSafeExternalUrl(value) !== undefined, "Gunakan tautan http atau https.")
@@ -28,6 +28,9 @@ export const TICKET_STATUSES = [
   "Selesai",
   "Ditolak / Dibatalkan",
 ] as const;
+/** Stages of the IT division's development scheme that happen while a ticket is "Dikerjakan". */
+export const TICKET_STAGES = ["PRD & Aset", "Inisialisasi", "Pengembangan", "Testing", "UAT"] as const;
+const CLOSED_STATUSES: readonly string[] = ["Selesai", "Ditolak / Dibatalkan"];
 
 export const newSystemRequestSchema = z.object({
   type: z.literal("new-system"),
@@ -73,13 +76,19 @@ export const requestSchema = z.discriminatedUnion("type", [
 
 export type RequestInput = z.infer<typeof requestSchema>;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
+export type TicketStage = (typeof TICKET_STAGES)[number];
+export const optionalStage = z.preprocess((value) => (value === "" ? undefined : value), z.enum(TICKET_STAGES).optional());
 export const trackingTokenSchema = z.string().min(24).max(128);
+/** Absent: match by the name the requester typed. Empty: an engineer detached the ticket from every system. */
+const systemId = z.string().optional();
 const ticketMetadataSchema = z.object({
   id: z.string().min(1),
+  systemId,
   trackingToken: trackingTokenSchema.optional(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
   status: z.enum(TICKET_STATUSES),
+  stage: optionalStage,
   publicProgress: requiredText("Progres requester wajib diisi."),
   technicalClassification: optionalText,
 });
@@ -91,10 +100,12 @@ export const ticketRecordSchema = z.discriminatedUnion("type", [
 ]);
 
 export type Ticket = z.infer<typeof ticketRecordSchema>;
-export type PublicTicket = Pick<Ticket, "id" | "type" | "status" | "publicProgress" | "createdAt" | "updatedAt"> & { title: string };
+export type PublicTicket = Pick<Ticket, "id" | "type" | "status" | "stage" | "publicProgress" | "createdAt" | "updatedAt"> & { title: string };
 
 export const ticketChangesSchema = z.object({
+  systemId,
   status: z.enum(TICKET_STATUSES),
+  stage: optionalStage,
   publicProgress: requiredText("Progres requester wajib diisi."),
   technicalClassification: optionalText,
 });
@@ -134,10 +145,25 @@ export function formatTicketId(date: Date, sequence: number) {
   return `IRH-${year}${month}${day}-${serial}`;
 }
 
+/** Continues from the highest number used that day, so a deleted ticket never frees its number. */
+export function nextTicketSequence(usedIds: string[], date: Date) {
+  const prefix = formatTicketId(date, 0).slice(0, -3);
+  const used = usedIds.filter((id) => id.startsWith(prefix)).map((id) => Number(id.slice(prefix.length))).filter(Number.isInteger);
+  return Math.max(0, ...used) + 1;
+}
+
 export function getTicketTitle(ticket: Ticket) {
   if (ticket.type === "new-system") return ticket.needName;
   if (ticket.type === "enhancement") return ticket.systemName;
   return ticket.affectedSystem;
+}
+
+export function canHaveStage(type: Ticket["type"], status: TicketStatus) {
+  return type !== "bug" && status === "Dikerjakan";
+}
+
+export function isTicketOpen(ticket: Ticket) {
+  return !CLOSED_STATUSES.includes(ticket.status);
 }
 
 export function getRequesterName(ticket: Ticket) {
@@ -156,6 +182,7 @@ export function getPublicTicket(ticket: Ticket): PublicTicket {
     type: ticket.type,
     title: getTicketTitle(ticket),
     status: ticket.status,
+    stage: ticket.stage,
     publicProgress: ticket.publicProgress,
     createdAt: ticket.createdAt,
     updatedAt: ticket.updatedAt,
@@ -179,9 +206,9 @@ export function changeTicket(
   changes: TicketChanges,
   updatedAt = new Date(),
 ) {
-  return tickets.map((ticket) =>
-    ticket.id === ticketId
-      ? { ...ticket, ...changes, updatedAt: updatedAt.toISOString() }
-      : ticket,
-  );
+  return tickets.map((ticket) => {
+    if (ticket.id !== ticketId) return ticket;
+    const changed = { ...ticket, ...changes, updatedAt: updatedAt.toISOString() };
+    return canHaveStage(changed.type, changed.status) ? changed : { ...changed, stage: undefined };
+  });
 }

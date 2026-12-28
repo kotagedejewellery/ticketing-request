@@ -1,5 +1,5 @@
 import { getActiveSessionUser } from "@/lib/security/session";
-import { getTicket, listTicketEvents, updateStoredTicket } from "@/lib/infrastructure/sheet-store";
+import { getTicket, listSystems, listTicketEvents, updateStoredTicket } from "@/lib/infrastructure/sheet-store";
 import { ticketChangesSchema } from "@/lib/domain/tickets";
 
 export const runtime = "nodejs";
@@ -13,7 +13,8 @@ export async function GET(_request: Request, context: RouteContext) {
     const { ticketId } = await context.params;
     const ticket = await getTicket(ticketId);
     if (!ticket) return Response.json({ message: "Tiket tidak ditemukan." }, { status: 404 });
-    return Response.json({ ticket, history: await listTicketEvents(ticketId) });
+    const [history, systems] = await Promise.all([listTicketEvents(ticketId), listSystems(true)]);
+    return Response.json({ ticket, history, systems: systems.map(({ id, name }) => ({ id, name })) });
   } catch {
     return Response.json({ message: "Detail tiket belum dapat dimuat." }, { status: 503 });
   }
