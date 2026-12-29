@@ -90,7 +90,11 @@ Storage behavior to know before touching `sheet-store.ts` or running the app:
 - **Changing a header constant does not migrate rows.** Existing rows keep their old column positions, so a column change needs an explicit, non-destructive migration.
 - **The `payload` JSON column is the source of truth for tickets.** The other `Tickets` columns are readable copies; editing them by hand does not change the ticket.
 - **A ticket and its event are written together** through `writeAtomically`, one all-or-nothing `batchUpdate`. Keep both in the same call.
-- **Ticket creation is serialized only within one app process.** Two instances writing to one spreadsheet can still issue the same number. Other read-then-write sequences are not locked.
+- **Ticket creation and updates are serialized only within one app process.** Two instances writing to one spreadsheet can still issue the same number or overwrite each other. System creation and updates share that queue; system deletion and user writes are not locked.
+- **Deleting a ticket only sets `deletedAt` in its `payload`.** `listTickets`, `getTicket`, and tracking skip such rows; never clear the row itself.
+- **A `TicketEvents` row with a `note` is internal.** Send history to requesters only through `getPublicTicketHistory`.
+- **Renaming a system stores `systemId` on tickets that matched it by name**, in the same `writeAtomically` call. Keep it that way, or those tickets come loose.
+- **A ticket update carries `openedVersion`**, the `updatedAt` the engineer opened. A mismatch returns 409 instead of overwriting. Keep sending it from every screen that updates tickets.
 - **Every operation costs several API calls** against a shared quota. Count the calls when adding reads.
 
 Before a migration, seed, or risky data mutation:
@@ -107,7 +111,7 @@ Keep credentials in `.env.local` or deployment secrets, never in source, logs, d
 
 ## Deployment and Docker
 
-**A push to `main` deploys to production**: `.github/workflows/deploy.yml` pulls, builds, and restarts Docker Compose on the VPS, with no test step. Push to `main` only when the user asks, after the checks in [Validation](#validation-and-performance) pass.
+**A push to `main` deploys to production**: `.github/workflows/deploy.yml` runs tests, lint, and a type check, then pulls, builds, and restarts Docker Compose on the VPS. Push to `main` only when the user asks, after the checks in [Validation](#validation-and-performance) pass.
 
 The Dockerfile and Compose file are not in this repository. Development, tests, lint, and build run directly on the host with npm.
 

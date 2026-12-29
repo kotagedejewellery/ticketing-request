@@ -6,9 +6,10 @@ import { requestSchema } from "@/lib/domain/tickets";
 export const runtime = "nodejs";
 
 export async function GET() {
-  if (!(await getActiveSessionUser())) return Response.json({ message: "Silakan login sebagai engineer." }, { status: 401 });
+  const user = await getActiveSessionUser();
+  if (!user) return Response.json({ message: "Silakan login sebagai engineer." }, { status: 401 });
   try {
-    return Response.json({ tickets: await listTickets() });
+    return Response.json({ tickets: await listTickets(), canRestore: user.role === "admin" });
   } catch {
     return Response.json({ message: "Tiket belum dapat dimuat." }, { status: 503 });
   }

@@ -115,6 +115,13 @@
 }
 
 @layer components {
+  /* Keeps a focused control clear of the phone tab bar. */
+  @media (width < 64rem) {
+    :root:has(.tab-bar) {
+      scroll-padding-bottom: 6rem;
+    }
+  }
+
   .page-title {
     font-size: 1.75rem;
     line-height: 1.2;

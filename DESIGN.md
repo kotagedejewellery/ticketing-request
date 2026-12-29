@@ -110,7 +110,10 @@ Hanken Grotesk only, weights 400 to 700, served from `src/app/fonts/` so a build
 - Buttons and fields are at least 44px high. Use `Button`, `Input`, `Textarea`, and `NativeSelect` from `src/components/ui/`.
 - Optional fields say "(opsional)"; required fields carry no mark.
 - `Notice`, `EmptyState`, and `RowsSkeleton` in `src/components/shared/notice.tsx` cover errors, success, empty lists, and loading.
-- A dialog appears only to confirm deactivating or deleting. Adding a system or user opens a panel in the page.
+- **Success** is a toast (`useNotify` in `src/components/ui/toast.tsx`): one short sentence naming what changed, five seconds, kept across page changes.
+- **Errors never go in a toast.** They stay beside the form or button that failed, name the cause, and offer "Coba lagi" when loading failed.
+- **Confirm only what is hard to undo or loses work:** logging out, changing a role, activating or deactivating, deleting, and leaving unsaved input. Saving and adding need no confirmation. Use `ConfirmDialog`; its text states the consequence and its button names the action.
+- Other dialogs are limited to renaming a user, resetting a password, and signing in again. Adding a system or user opens a panel in the page, and correcting a request replaces the request data with its form.
 - Motion is 150 to 200ms for state changes, plus one authored moment: the current marker settles into place. Reduced motion turns both off.
 
 ## Copy

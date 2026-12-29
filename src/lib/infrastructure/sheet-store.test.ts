@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getPublicTicketEvent } from "../domain/ticket-events";
+import { getPublicTicketEvent, getPublicTicketHistory } from "../domain/ticket-events";
 import type { RequestInput } from "../domain/tickets";
-import { createManagedSystem, createStoredTicket, listSystems, listTicketEvents, listTickets, updateManagedSystem, updateStoredTicket } from "./sheet-store";
+import { verifyPassword } from "../domain/auth";
+import { RuleError } from "../domain/errors";
+import { correctStoredTicket, createEngineerUser, createManagedSystem, createStoredTicket, deleteEngineerUser, findEngineerUser, getTicket, getTicketByTrackingToken, listDeletedTickets, listEngineerUsers, listSystems, listTicketEvents, listTickets, setTicketDeleted, updateEngineerUser, updateManagedSystem, updateStoredTicket } from "./sheet-store";
 
 type CellRow = { values: { userEnteredValue: { stringValue: string } }[] };
 type BatchRequest = {
@@ -152,6 +154,17 @@ describe("ticket numbers", () => {
 
     expect((await createStoredTicket(request)).id).toBe("IRH-20261229-001");
   });
+
+  it("starts the new day at midnight in Jakarta", async () => {
+    await createStoredTicket(request);
+    vi.setSystemTime(new Date("2026-12-28T16:59:59.000Z"));
+    expect((await createStoredTicket(request)).id).toBe("IRH-20261228-002");
+
+    vi.setSystemTime(new Date("2026-12-28T17:00:00.000Z"));
+    expect((await createStoredTicket(request)).id).toBe("IRH-20261229-001");
+    vi.setSystemTime(new Date("2026-12-29T01:00:00.000Z"));
+    expect((await createStoredTicket(request)).id).toBe("IRH-20261229-002");
+  });
 });
 
 describe("failed saves", () => {
@@ -231,6 +244,150 @@ describe("systems", () => {
     await updateStoredTicket(id, changes, actor);
 
     expect(await listTickets()).toMatchObject([{ id, systemId: system.id }]);
+  });
+
+  it("keeps a ticket connected by name when its system is renamed", async () => {
+    google.state.tabs = [{ title: "Systems", rows: [["id", "name", "active", "createdAt", "updatedAt"]] }];
+    const crm = await createManagedSystem({ name: "crm", type: "CRM" });
+    const matched = await createStoredTicket(request);
+    const other = await createStoredTicket({ ...request, systemName: "HRIS" });
+
+    await updateManagedSystem(crm.id, { name: "Marketing CRM" });
+
+    expect(await listSystems()).toMatchObject([{ id: crm.id, name: "Marketing CRM", type: "CRM" }]);
+    expect(await getTicket(matched.id)).toEqual({ ...matched, systemId: crm.id });
+    expect((await getTicket(other.id))?.systemId).toBeUndefined();
+  });
+
+  it("changes neither the system nor its tickets when a rename cannot be stored", async () => {
+    google.state.tabs = [{ title: "Systems", rows: [["id", "name", "active", "createdAt", "updatedAt"]] }];
+    const crm = await createManagedSystem({ name: "CRM" });
+    const { id } = await createStoredTicket(request);
+    google.state.unavailableTab = "Tickets";
+
+    await expect(updateManagedSystem(crm.id, { name: "Marketing CRM" })).rejects.toThrow();
+
+    expect(await listSystems()).toMatchObject([{ name: "CRM" }]);
+    expect((await getTicket(id))?.systemId).toBeUndefined();
+  });
+
+  it("refuses a name another system already uses, whatever its capitals", async () => {
+    google.state.tabs = [{ title: "Systems", rows: [["id", "name", "active", "createdAt", "updatedAt"]] }];
+    await createManagedSystem({ name: "CRM" });
+    vi.setSystemTime(new Date("2026-12-28T04:00:00.000Z"));
+    const hris = await createManagedSystem({ name: "HRIS" });
+    const taken = new RuleError("Nama sistem sudah digunakan.");
+
+    await expect(createManagedSystem({ name: " crm " })).rejects.toThrow(taken);
+    await expect(updateManagedSystem(hris.id, { name: "Crm" })).rejects.toThrow(taken);
+    await updateManagedSystem(hris.id, { name: "Hris", type: "SDM" });
+    expect((await listSystems()).map(({ name }) => name)).toEqual(["CRM", "Hris"]);
+  });
+});
+
+describe("correcting a request", () => {
+  const later = new Date("2026-12-28T04:00:00.000Z");
+
+  it("stores the correction and records the earlier text for engineers only", async () => {
+    const opened = await createStoredTicket({ ...request, attachmentUrl: "https://example.com/a" });
+    vi.setSystemTime(later);
+
+    await correctStoredTicket(opened.id, { ...request, division: "Penjualan" }, actor, opened.updatedAt);
+
+    const stored = (await getTicket(opened.id))!;
+    expect(stored).toMatchObject({ division: "Penjualan", requesterName: "Nadia", status: "Baru", trackingToken: opened.trackingToken, updatedAt: later.toISOString() });
+    expect(stored.attachmentUrl).toBeUndefined();
+    const history = await listTicketEvents(opened.id);
+    expect(history.at(-1)).toMatchObject({ actorName: "Engineer", note: 'Isi request dikoreksi.\nDivisi sebelumnya: "Marketing"\nTautan lampiran sebelumnya: "https://example.com/a"' });
+    expect(getPublicTicketHistory(history)).toMatchObject([{ initial: true }]);
+  });
+
+  it("refuses another request type, a correction without changes, and an outdated ticket", async () => {
+    const opened = await createStoredTicket(request);
+    const bug: RequestInput = { type: "bug", reporterName: "Nadia", division: "Marketing", affectedSystem: "CRM", incident: "Error", since: "Tadi", workImpact: "Tidak" };
+
+    await expect(correctStoredTicket(opened.id, bug, actor, opened.updatedAt)).rejects.toThrow(RuleError);
+    await expect(correctStoredTicket(opened.id, request, actor, opened.updatedAt)).rejects.toThrow(RuleError);
+    vi.setSystemTime(later);
+    await updateStoredTicket(opened.id, changes, actor, opened.updatedAt);
+    await expect(correctStoredTicket(opened.id, { ...request, division: "Toko" }, actor, opened.updatedAt)).rejects.toThrow("Tiket ini baru diperbarui oleh Engineer.");
+  });
+});
+
+describe("deleting a ticket", () => {
+  it("hides it everywhere, keeps its number, and can be undone", async () => {
+    const ticket = await createStoredTicket(request);
+
+    await setTicketDeleted(ticket.id, true, actor);
+
+    expect(await listTickets()).toEqual([]);
+    expect(await getTicket(ticket.id)).toBeUndefined();
+    expect(await getTicketByTrackingToken(ticket.trackingToken!)).toBeUndefined();
+    expect(await listDeletedTickets()).toMatchObject([{ id: ticket.id }]);
+    await expect(updateStoredTicket(ticket.id, changes, actor)).rejects.toThrow("Tiket ini sudah dihapus.");
+    expect((await createStoredTicket(request)).id).toBe("IRH-20261228-002");
+
+    await setTicketDeleted(ticket.id, false, actor);
+
+    expect(await getTicket(ticket.id)).toEqual(ticket);
+    expect(await listDeletedTickets()).toEqual([]);
+    const history = await listTicketEvents(ticket.id);
+    expect(history.map(({ note }) => note)).toEqual([undefined, "Tiket dihapus.", "Tiket dipulihkan."]);
+    expect(getPublicTicketHistory(history)).toHaveLength(1);
+  });
+});
+
+describe("two engineers updating one ticket", () => {
+  const sari = { actorId: "USR-2", actorName: "Sari" };
+
+  it("refuses to overwrite an update made after the ticket was opened, and says whose it was", async () => {
+    const opened = await createStoredTicket(request);
+    vi.setSystemTime(new Date("2026-12-28T04:00:00.000Z"));
+    const latest = await updateStoredTicket(opened.id, { ...changes, publicProgress: "Dari Sari." }, sari, opened.updatedAt);
+
+    await expect(updateStoredTicket(opened.id, changes, actor, opened.updatedAt)).rejects.toThrow("Tiket ini baru diperbarui oleh Sari.");
+    expect((await listTickets())[0].publicProgress).toBe("Dari Sari.");
+
+    await updateStoredTicket(opened.id, changes, actor, latest.updatedAt);
+    expect((await listTickets())[0].publicProgress).toBe(changes.publicProgress);
+  });
+
+  it("accepts only one of two updates sent at the same moment", async () => {
+    const opened = await createStoredTicket(request);
+    vi.setSystemTime(new Date("2026-12-28T04:00:00.000Z"));
+
+    const results = await Promise.allSettled([
+      updateStoredTicket(opened.id, changes, actor, opened.updatedAt),
+      updateStoredTicket(opened.id, changes, sari, opened.updatedAt),
+    ]);
+
+    expect(results.map(({ status }) => status)).toEqual(["fulfilled", "rejected"]);
+  });
+});
+
+describe("engineer accounts", () => {
+  const budi = { username: "budi", name: "Budi", role: "engineer", password: "password-lama-budi" };
+
+  beforeEach(() => vi.stubEnv("INITIAL_ADMIN_PASSWORD", "password-admin-awal"));
+
+  it("explains why a duplicate username or the last admin's change is refused", async () => {
+    await createEngineerUser(budi);
+    const admin = (await listEngineerUsers()).find(({ role }) => role === "admin")!;
+
+    await expect(createEngineerUser(budi)).rejects.toThrow(new RuleError("Username sudah digunakan."));
+    await expect(updateEngineerUser(admin.id, { active: false })).rejects.toThrow(new RuleError("Minimal satu admin harus aktif."));
+    await expect(deleteEngineerUser(admin.id)).rejects.toThrow(RuleError);
+  });
+
+  it("replaces the password without touching the rest of the account", async () => {
+    const { id } = await createEngineerUser(budi);
+
+    await updateEngineerUser(id, { password: "password-baru-budi" });
+
+    const stored = (await findEngineerUser("budi"))!;
+    expect(verifyPassword("password-baru-budi", stored.passwordHash)).toBe(true);
+    expect(verifyPassword("password-lama-budi", stored.passwordHash)).toBe(false);
+    expect(stored).toMatchObject({ id, name: "Budi", role: "engineer", active: true });
   });
 });
 

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
+import { useApiData } from "@/lib/api-client";
 import { isTicketOpen, type Ticket } from "@/lib/domain/tickets";
 
 type OpenCount = number | undefined;
@@ -18,24 +19,13 @@ export function useOpenCount() {
 }
 
 export function useTickets() {
-  const [tickets, setTickets] = useState<Ticket[]>();
-  const [message, setMessage] = useState("");
+  const { data, error, retry } = useApiData<{ tickets: Ticket[]; canRestore: boolean }>("/api/tickets", "Tiket belum dapat dimuat.");
   const [, setOpenCount] = useOpenCount();
+  const tickets = data?.tickets;
 
   useEffect(() => {
-    let active = true;
-    void fetch("/api/tickets")
-      .then(async (response) => {
-        const payload = await response.json().catch(() => undefined) as { tickets?: Ticket[]; message?: string } | undefined;
-        if (!response.ok) throw new Error(payload?.message ?? "Tiket belum dapat dimuat.");
-        if (!active) return;
-        const next = payload?.tickets ?? [];
-        setTickets(next);
-        setOpenCount(next.filter(isTicketOpen).length);
-      })
-      .catch((cause) => { if (active) setMessage(cause instanceof Error ? cause.message : "Tiket belum dapat dimuat."); });
-    return () => { active = false; };
-  }, [setOpenCount]);
+    if (tickets) setOpenCount(tickets.filter(isTicketOpen).length);
+  }, [tickets, setOpenCount]);
 
-  return { tickets, message };
+  return { tickets, canRestore: data?.canRestore ?? false, message: error, retry };
 }

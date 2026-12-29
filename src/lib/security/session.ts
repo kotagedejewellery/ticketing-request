@@ -42,3 +42,9 @@ export async function clearSessionUser() {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, "", { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 0 });
 }
+
+/** The refusal for anyone but an active admin. An ended session is told apart from a missing role. */
+export function rejectNonAdmin(user: SessionUser | undefined) {
+  if (!user) return Response.json({ message: "Silakan masuk kembali." }, { status: 401 });
+  if (user.role !== "admin") return Response.json({ message: "Akses admin diperlukan." }, { status: 403 });
+}

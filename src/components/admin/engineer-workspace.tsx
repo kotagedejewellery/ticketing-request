@@ -1,15 +1,19 @@
 "use client";
 
 import { cn } from "cn";
-import { ClipboardListIcon, LayoutDashboardIcon, LoaderCircleIcon, LogOutIcon, ServerIcon, UsersRoundIcon, type LucideIcon } from "lucide-react";
+import { ClipboardListIcon, LayoutDashboardIcon, LogOutIcon, ServerIcon, UsersRoundIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { OpenCountProvider, useOpenCount } from "@/components/admin/tickets-data";
-import type { EngineerSession } from "@/components/auth/engineer-login-form";
+import { EngineerLoginForm, type EngineerSession } from "@/components/auth/engineer-login-form";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { Logo } from "@/components/shared/logo";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ToastProvider } from "@/components/ui/toast";
+import { apiRequest, getErrorMessage, useSessionEnded } from "@/lib/api-client";
 
 type EngineerWorkspaceProps = {
   user: EngineerSession;
@@ -24,14 +28,16 @@ type NavigationItem = {
 };
 
 export function EngineerWorkspace(props: EngineerWorkspaceProps) {
-  return <OpenCountProvider><Workspace {...props} /></OpenCountProvider>;
+  return <ToastProvider><OpenCountProvider><Workspace {...props} /></OpenCountProvider></ToastProvider>;
 }
 
 function Workspace({ user, children }: EngineerWorkspaceProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [openCount] = useOpenCount();
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const items: NavigationItem[] = [
     { href: "/engineer", label: "Ringkasan", icon: LayoutDashboardIcon, exact: true },
     { href: "/engineer/tickets", label: "Tiket", icon: ClipboardListIcon },
@@ -42,15 +48,21 @@ function Workspace({ user, children }: EngineerWorkspaceProps) {
   ];
 
   const logout = async () => {
+    setLogoutError("");
     setIsLoggingOut(true);
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    router.replace("/");
-    router.refresh();
+    try {
+      await apiRequest("/api/auth/logout", "Anda belum keluar. Silakan coba lagi.", "POST");
+      router.replace("/");
+      router.refresh();
+    } catch (cause) {
+      setLogoutError(getErrorMessage(cause, "Anda belum keluar. Silakan coba lagi."));
+      setIsLoggingOut(false);
+    }
   };
 
   const logoutButton = (
-    <button type="button" aria-label="Keluar" title="Keluar" onClick={() => void logout()} disabled={isLoggingOut} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-shell-muted transition-colors hover:bg-shell-active hover:text-shell-foreground disabled:opacity-60">
-      {isLoggingOut ? <LoaderCircleIcon aria-hidden="true" className="size-[1.125rem] animate-spin" /> : <LogOutIcon aria-hidden="true" className="size-[1.125rem]" />}
+    <button type="button" aria-label="Keluar" title="Keluar" onClick={() => { setLogoutError(""); setIsLogoutOpen(true); }} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-shell-muted transition-colors hover:bg-shell-active hover:text-shell-foreground">
+      <LogOutIcon aria-hidden="true" className="size-[1.125rem]" />
     </button>
   );
 
@@ -89,7 +101,7 @@ function Workspace({ user, children }: EngineerWorkspaceProps) {
 
       <main id="main-content" className="mx-auto w-full max-w-[90rem] min-w-0 px-5 pt-7 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8 lg:px-10 lg:py-8">{children}</main>
 
-      <nav aria-label="Navigasi engineer" className="on-shell fixed inset-x-0 bottom-0 z-40 flex bg-shell pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Navigasi engineer" className="tab-bar on-shell fixed inset-x-0 bottom-0 z-40 flex bg-shell pb-[env(safe-area-inset-bottom)] lg:hidden">
         {items.map((item) => {
           const active = isActive(pathname, item);
           const Icon = item.icon;
@@ -101,7 +113,28 @@ function Workspace({ user, children }: EngineerWorkspaceProps) {
           );
         })}
       </nav>
+
+      {isLogoutOpen ? <ConfirmDialog title="Keluar dari akun?" description="Isian yang belum disimpan akan hilang. Anda perlu masuk lagi untuk melanjutkan." confirmLabel="Keluar" isSubmitting={isLoggingOut} error={logoutError} onCancel={() => setIsLogoutOpen(false)} onConfirm={() => void logout()} /> : null}
+      <SessionEndedDialog />
     </div>
+  );
+}
+
+/** Signing in here keeps the page, and whatever was typed on it, in place. */
+function SessionEndedDialog() {
+  const router = useRouter();
+  const { hasEnded, dismiss, restore } = useSessionEnded();
+
+  return (
+    <Dialog open={hasEnded} onOpenChange={(open) => { if (!open) dismiss(); }}>
+      <DialogContent className="gap-6 p-6">
+        <DialogHeader className="pr-10">
+          <DialogTitle>Sesi Anda berakhir</DialogTitle>
+          <DialogDescription className="text-base leading-6">Masuk lagi untuk melanjutkan. Halaman ini dan isian Anda tetap di tempatnya.</DialogDescription>
+        </DialogHeader>
+        <EngineerLoginForm submitLabel="Masuk lagi" onSuccess={() => { restore(); router.refresh(); }} />
+      </DialogContent>
+    </Dialog>
   );
 }
 

@@ -70,6 +70,6 @@ function toSystemWork(ticket: Ticket): SystemWork {
   };
 }
 
-function normalizeName(name: string) {
+export function normalizeName(name: string) {
   return name.trim().toLowerCase();
 }

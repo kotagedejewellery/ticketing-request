@@ -11,7 +11,7 @@ import type { SessionUser } from "@/lib/domain/auth";
 
 export type EngineerSession = SessionUser;
 
-export function EngineerLoginForm({ onSuccess }: { onSuccess: (user: EngineerSession) => void }) {
+export function EngineerLoginForm({ onSuccess, submitLabel = "Masuk" }: { onSuccess: (user: EngineerSession) => void; submitLabel?: string }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -39,7 +39,7 @@ export function EngineerLoginForm({ onSuccess }: { onSuccess: (user: EngineerSes
       <div className="grid gap-2"><Label htmlFor="engineer-username">Username</Label><Input id="engineer-username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} className="h-12" required disabled={isSubmitting} /></div>
       <div className="grid gap-2"><Label htmlFor="engineer-password">Password</Label><Input id="engineer-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="h-12" required disabled={isSubmitting} /></div>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button type="submit" className="h-12" disabled={isSubmitting}>{isSubmitting ? <LoaderCircleIcon aria-hidden="true" className="animate-spin" /> : null} {isSubmitting ? "Memeriksa akun..." : "Masuk"}</Button>
+      <Button type="submit" className="h-12" disabled={isSubmitting}>{isSubmitting ? <LoaderCircleIcon aria-hidden="true" className="animate-spin" /> : null} {isSubmitting ? "Memeriksa akun..." : submitLabel}</Button>
     </form>
   );
 }

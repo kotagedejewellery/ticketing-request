@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { RuleError } from "./errors";
+
 
 const requiredText = (message: string) => z.string().trim().min(1, message);
 export const optionalText = z.preprocess(
@@ -91,6 +93,8 @@ const ticketMetadataSchema = z.object({
   stage: optionalStage,
   publicProgress: requiredText("Progres requester wajib diisi."),
   technicalClassification: optionalText,
+  /** Present: an admin deleted the ticket. It stays stored so it can be restored. */
+  deletedAt: z.string().datetime().optional(),
 });
 
 export const ticketRecordSchema = z.discriminatedUnion("type", [
@@ -111,6 +115,45 @@ export const ticketChangesSchema = z.object({
 });
 
 export type TicketChanges = z.infer<typeof ticketChangesSchema>;
+
+/** `openedVersion` is the ticket's `updatedAt` when the engineer opened it. */
+export const ticketUpdateSchema = ticketChangesSchema.extend({ openedVersion: z.string().datetime().optional() });
+
+export const ticketCorrectionSchema = z.object({ request: requestSchema, openedVersion: z.string().datetime() });
+
+/** The requester's fields as engineers see them named, in form order. */
+export const REQUEST_FIELD_LABELS = {
+  "new-system": {
+    requesterName: "Nama requester",
+    division: "Divisi",
+    needName: "Nama kebutuhan",
+    currentProblem: "Masalah",
+    expectedOutcome: "Harapan",
+    users: "Pengguna",
+    urgency: "Urgensi",
+    deadline: "Deadline",
+    attachmentUrl: "Tautan lampiran",
+  },
+  enhancement: {
+    requesterName: "Nama requester",
+    division: "Divisi",
+    systemName: "Sistem",
+    requestedChange: "Perubahan",
+    reason: "Alasan",
+    urgency: "Urgensi",
+    attachmentUrl: "Tautan lampiran",
+  },
+  bug: {
+    reporterName: "Nama pelapor",
+    division: "Divisi",
+    affectedSystem: "Sistem",
+    incident: "Kejadian",
+    since: "Sejak",
+    workImpact: "Dampak kerja",
+    additionalNotes: "Keterangan",
+    attachmentUrl: "Tautan lampiran",
+  },
+} as const satisfies { [T in RequestInput["type"]]: Record<Exclude<keyof Extract<RequestInput, { type: T }>, "type">, string> };
 
 export const REQUEST_TYPE_LABELS = {
   "new-system": "Sistem Baru",
@@ -137,12 +180,10 @@ export function createTicket(
 }
 
 export function formatTicketId(date: Date, sequence: number) {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
+  // Jakarta is always UTC+7, whatever time zone the server runs in.
+  const day = new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10).replaceAll("-", "");
   const serial = String(sequence).padStart(3, "0");
-
-  return `IRH-${year}${month}${day}-${serial}`;
+  return `IRH-${day}-${serial}`;
 }
 
 /** Continues from the highest number used that day, so a deleted ticket never frees its number. */
@@ -150,6 +191,21 @@ export function nextTicketSequence(usedIds: string[], date: Date) {
   const prefix = formatTicketId(date, 0).slice(0, -3);
   const used = usedIds.filter((id) => id.startsWith(prefix)).map((id) => Number(id.slice(prefix.length))).filter(Number.isInteger);
   return Math.max(0, ...used) + 1;
+}
+
+/** Replaces the requester's fields only. The note lists what each changed field said before. */
+export function correctTicket(ticket: Ticket, request: RequestInput, updatedAt = new Date()) {
+  if (request.type !== ticket.type) throw new RuleError("Jenis request tidak dapat diganti.");
+
+  const before: Record<string, unknown> = ticket;
+  const after: Record<string, unknown> = request;
+  const changed = Object.entries(REQUEST_FIELD_LABELS[ticket.type]).filter(([field]) => before[field] !== after[field]);
+  if (!changed.length) throw new RuleError("Belum ada isian yang diubah.");
+
+  return {
+    ticket: { ...ticket, ...Object.fromEntries(changed.map(([field]) => [field, after[field]])), updatedAt: updatedAt.toISOString() },
+    note: ["Isi request dikoreksi.", ...changed.map(([field, label]) => `${label} sebelumnya: ${before[field] ? `"${before[field]}"` : "kosong"}`)].join("\n"),
+  };
 }
 
 export function getTicketTitle(ticket: Ticket) {

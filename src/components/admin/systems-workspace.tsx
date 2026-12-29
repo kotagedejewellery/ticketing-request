@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { ArrowLeftIcon, ExternalLinkIcon, LoaderCircleIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { ActionConfirmationDialog, getActionCopy, type ActionOperation, type ConfirmationAction } from "@/components/admin/admin-management";
 import { EmptyState, Notice, RowsSkeleton } from "@/components/shared/notice";
@@ -12,66 +12,39 @@ import { TicketStatusBadge } from "@/components/shared/ticket-status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useNotify } from "@/components/ui/toast";
 import type { SystemOverview, SystemWork } from "@/lib/domain/systems";
+import { apiRequest, getErrorMessage, useApiData } from "@/lib/api-client";
 import { REQUEST_TYPE_LABELS } from "@/lib/domain/tickets";
 import { formatDate } from "@/lib/format";
 
 const columns = "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.25fr)_11rem_minmax(0,1fr)_5.5rem]";
 
-async function getSystems() {
-  const response = await fetch("/api/engineer/systems");
-  const payload = await response.json().catch(() => undefined) as { systems?: SystemOverview[]; message?: string } | undefined;
-  if (!response.ok || !payload?.systems) throw new Error(payload?.message ?? "Daftar sistem belum dapat dimuat.");
-  return payload.systems;
-}
-
-async function sendSystem(path: string, method: "POST" | "PATCH" | "DELETE", body?: unknown) {
-  const response = await fetch(`/api/admin/systems${path}`, { method, ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}) });
-  if (response.ok) return;
-  const payload = await response.json().catch(() => undefined) as { message?: string } | undefined;
-  throw new Error(payload?.message ?? "Sistem belum dapat diperbarui.");
-}
-
-function getErrorMessage(cause: unknown) {
-  return cause instanceof Error ? cause.message : "Sistem belum dapat diproses.";
-}
-
 function useSystems() {
-  const [systems, setSystems] = useState<SystemOverview[]>();
-  const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    void getSystems()
-      .then((next) => { if (active) setSystems(next); })
-      .catch((cause) => { if (active) setMessage(getErrorMessage(cause)); });
-    return () => { active = false; };
-  }, []);
-
-  return { systems, message, setMessage, reload: async () => setSystems(await getSystems()) };
+  const { data, ...rest } = useApiData<{ systems: SystemOverview[] }>("/api/engineer/systems", "Daftar sistem belum dapat dimuat.");
+  return { systems: data?.systems, ...rest };
 }
 
 export function SystemsWorkspace({ isAdmin }: { isAdmin: boolean }) {
-  const { systems, message, setMessage, reload } = useSystems();
-  const [successMessage, setSuccessMessage] = useState("");
+  const notify = useNotify();
+  const { systems, error, retry, reload } = useSystems();
+  const [formError, setFormError] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [query, setQuery] = useState("");
 
   const addSystem = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = event.currentTarget;
-    setMessage("");
-    setSuccessMessage("");
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    setFormError("");
     setIsAdding(true);
     try {
-      await sendSystem("", "POST", Object.fromEntries(new FormData(form)));
-      form.reset();
+      await apiRequest("/api/admin/systems", "Sistem belum dapat ditambahkan.", "POST", values);
       setIsFormOpen(false);
-      setSuccessMessage("Sistem berhasil ditambahkan.");
+      notify(`${String(values.name).trim()} ditambahkan.`);
       await reload();
     } catch (cause) {
-      setMessage(getErrorMessage(cause));
+      setFormError(getErrorMessage(cause, "Sistem belum dapat ditambahkan."));
     } finally {
       setIsAdding(false);
     }
@@ -96,7 +69,7 @@ export function SystemsWorkspace({ isAdmin }: { isAdmin: boolean }) {
           {isAdmin ? <Button type="button" aria-expanded={isFormOpen} aria-controls="add-system" onClick={() => setIsFormOpen(true)} disabled={!systems || isFormOpen}><PlusIcon aria-hidden="true" /> Tambah sistem</Button> : null}
         </div>
       </div>
-      <Feedback message={message} successMessage={successMessage} />
+      {error ? <Notice tone="error" className="mt-5" onRetry={retry}>{error}</Notice> : null}
 
       {isFormOpen ? <section id="add-system" aria-labelledby="add-system-title" className="mt-6 rounded-xl bg-muted p-5 sm:p-6">
         <h2 id="add-system-title" className="section-title">Tambah sistem</h2>
@@ -105,14 +78,15 @@ export function SystemsWorkspace({ isAdmin }: { isAdmin: boolean }) {
           <SystemField id="system-name" name="name" label="Nama sistem" placeholder="Contoh: ERP KGJ Baru" minLength={2} maxLength={100} required autoFocus disabled={isAdding} />
           <SystemField id="system-type" name="type" label="Tipe" optional placeholder="Contoh: ERP" disabled={isAdding} />
           <SystemField id="system-url" name="url" type="url" label="URL produksi" optional placeholder="https://" disabled={isAdding} />
+          {formError ? <Notice tone="error" className="lg:col-span-3">{formError}</Notice> : null}
           <div className="flex flex-wrap gap-3 lg:col-span-3">
             <Button type="submit" disabled={isAdding}>{isAdding ? <LoaderCircleIcon aria-hidden="true" className="animate-spin" /> : null} {isAdding ? "Menyimpan..." : "Simpan sistem"}</Button>
-            <Button type="button" variant="ghost" disabled={isAdding} onClick={() => setIsFormOpen(false)}>Batal</Button>
+            <Button type="button" variant="ghost" disabled={isAdding} onClick={() => { setFormError(""); setIsFormOpen(false); }}>Batal</Button>
           </div>
         </form>
       </section> : null}
 
-      {!systems && !message ? <RowsSkeleton label="Memuat daftar sistem..." rows={8} className="mt-6 border-t border-foreground" /> : null}
+      {!systems && !error ? <RowsSkeleton label="Memuat daftar sistem..." rows={8} className="mt-6 border-t border-foreground" /> : null}
       {displayedSystems.length ? <div className="mt-6">
         <div aria-hidden="true" className={cn("hidden gap-5 border-b border-foreground px-3 pb-2.5 text-sm font-medium text-muted-foreground lg:grid", columns)}><span>Sistem</span><span>Tipe</span><span>Kondisi</span><span>Pekerjaan aktif</span><span>Lokasi</span></div>
         <ul className="border-t border-foreground lg:border-t-0">
@@ -135,26 +109,26 @@ export function SystemsWorkspace({ isAdmin }: { isAdmin: boolean }) {
 
 export function SystemDetailWorkspace({ systemId, isAdmin }: { systemId: string; isAdmin: boolean }) {
   const router = useRouter();
-  const { systems, message, setMessage, reload } = useSystems();
-  const [successMessage, setSuccessMessage] = useState("");
+  const notify = useNotify();
+  const { systems, error, retry, reload } = useSystems();
+  const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<ConfirmationAction>();
   const [confirmationError, setConfirmationError] = useState("");
   const system = systems?.find(({ id }) => id === systemId);
-  const path = `/${encodeURIComponent(systemId)}`;
+  const path = `/api/admin/systems/${encodeURIComponent(systemId)}`;
 
   const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
-    setMessage("");
-    setSuccessMessage("");
+    setFormError("");
     setIsSubmitting(true);
     try {
-      await sendSystem(path, "PATCH", values);
-      setSuccessMessage("Informasi sistem berhasil disimpan.");
+      await apiRequest(path, "Sistem belum dapat diperbarui.", "PATCH", values);
+      notify("Informasi sistem disimpan.");
       await reload();
     } catch (cause) {
-      setMessage(getErrorMessage(cause));
+      setFormError(getErrorMessage(cause, "Sistem belum dapat diperbarui."));
     } finally {
       setIsSubmitting(false);
     }
@@ -163,26 +137,33 @@ export function SystemDetailWorkspace({ systemId, isAdmin }: { systemId: string;
   const openConfirmation = (operation: ActionOperation) => {
     if (!system) return;
     setConfirmationError("");
-    setConfirmation({ resource: "system", operation, id: system.id, name: system.name });
+    const linkedTickets = system.activeWork.length + system.pastWork.length;
+    setConfirmation({
+      resource: "system",
+      operation,
+      id: system.id,
+      name: system.name,
+      description: operation === "delete" && linkedTickets ? `Data yang dihapus tidak dapat dikembalikan. ${linkedTickets} tiket akan terlepas dari sistem ini. Tiketnya sendiri tetap ada.` : undefined,
+    });
   };
 
   const confirmAction = async () => {
     if (!confirmation) return;
     setConfirmationError("");
-    setMessage("");
     setIsSubmitting(true);
     try {
       if (confirmation.operation === "delete") {
-        await sendSystem(path, "DELETE");
+        await apiRequest(path, "Sistem belum dapat dihapus.", "DELETE");
+        notify(getActionCopy(confirmation).successMessage);
         router.replace("/engineer/systems");
         return;
       }
-      await sendSystem(path, "PATCH", { active: confirmation.operation === "activate" });
-      setSuccessMessage(getActionCopy(confirmation).successMessage);
+      await apiRequest(path, "Sistem belum dapat diperbarui.", "PATCH", { active: confirmation.operation === "activate" });
+      notify(getActionCopy(confirmation).successMessage);
       setConfirmation(undefined);
       await reload();
     } catch (cause) {
-      setConfirmationError(getErrorMessage(cause));
+      setConfirmationError(getErrorMessage(cause, "Sistem belum dapat diproses."));
     } finally {
       setIsSubmitting(false);
     }
@@ -191,7 +172,7 @@ export function SystemDetailWorkspace({ systemId, isAdmin }: { systemId: string;
   return (
     <section aria-label={system?.name ?? "Detail sistem"}>
       <Link href="/engineer/systems" className="-ml-1 inline-flex h-11 items-center gap-2 px-1 text-[0.9375rem] font-medium text-muted-foreground transition-colors hover:text-foreground"><ArrowLeftIcon aria-hidden="true" className="size-[1.125rem]" /> Semua sistem</Link>
-      {!systems && !message ? <RowsSkeleton label="Memuat detail sistem..." className="mt-4" /> : null}
+      {!systems && !error ? <RowsSkeleton label="Memuat detail sistem..." className="mt-4" /> : null}
       {systems && !system ? <EmptyState title="Sistem tidak ditemukan">Sistem ini mungkin sudah dihapus.</EmptyState> : null}
 
       {system ? <header className="mt-1 flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
@@ -201,7 +182,7 @@ export function SystemDetailWorkspace({ systemId, isAdmin }: { systemId: string;
         </div>
         {system.url ? <a href={system.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold break-all underline underline-offset-4"><ExternalLinkIcon aria-hidden="true" className="size-4 shrink-0" /> {system.url}</a> : null}
       </header> : null}
-      <Feedback message={message} successMessage={successMessage} />
+      {error ? <Notice tone="error" className="mt-5" onRetry={retry}>{error}</Notice> : null}
 
       {system ? <>
         <WorkList id="active-work-title" title="Pekerjaan aktif" work={system.activeWork} emptyMessage="Tidak ada pekerjaan yang sedang berjalan" />
@@ -209,11 +190,13 @@ export function SystemDetailWorkspace({ systemId, isAdmin }: { systemId: string;
 
         {isAdmin ? <section aria-labelledby="manage-system-title" className="mt-10 rounded-xl bg-muted p-5 sm:p-6">
           <h2 id="manage-system-title" className="section-title">Kelola sistem</h2>
-          <form onSubmit={save} className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+          <form onSubmit={save} className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+            <SystemField key={`name-${system.name}`} id="system-name" name="name" label="Nama sistem" defaultValue={system.name} minLength={2} maxLength={100} required disabled={isSubmitting} />
             <SystemField key={`type-${system.type}`} id="system-type" name="type" label="Tipe" defaultValue={system.type} placeholder="Contoh: ERP" disabled={isSubmitting} />
             <SystemField key={`url-${system.url}`} id="system-url" name="url" type="url" label="URL produksi" defaultValue={system.url} placeholder="https://" disabled={isSubmitting} />
             <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Menyimpan..." : "Simpan"}</Button>
           </form>
+          {formError ? <Notice tone="error" className="mt-5">{formError}</Notice> : null}
           <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-input/50 pt-5">
             <p className="mr-auto text-[0.9375rem] text-muted-foreground">{system.active ? "Sistem ini dapat dipilih pada formulir request." : "Sistem ini tidak tampil pada formulir request."}</p>
             <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => openConfirmation(system.active ? "deactivate" : "activate")}>{system.active ? "Nonaktifkan" : "Aktifkan"}</Button>
@@ -248,11 +231,4 @@ function describeActiveWork(system: SystemOverview) {
 
 function SystemField({ id, label, optional, ...props }: { id: string; label: string; optional?: boolean } & React.ComponentProps<typeof Input>) {
   return <div className="grid gap-2"><Label htmlFor={id}>{label} {optional ? <span className="font-normal text-muted-foreground">(opsional)</span> : null}</Label><Input id={id} {...props} /></div>;
-}
-
-function Feedback({ message, successMessage }: { message: string; successMessage: string }) {
-  return <div aria-live="polite">
-    {message ? <Notice tone="error" className="mt-5">{message}</Notice> : null}
-    {successMessage ? <Notice tone="success" className="mt-5">{successMessage}</Notice> : null}
-  </div>;
 }

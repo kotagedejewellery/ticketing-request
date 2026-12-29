@@ -7,8 +7,8 @@ export const USER_ROLES = ["admin", "engineer"] as const;
 
 export const userRecordSchema = z.object({
   id: z.string().min(1),
-  username: z.string().trim().toLowerCase().min(3).max(40).regex(/^[a-z0-9._-]+$/, "Username hanya boleh memakai huruf kecil, angka, titik, garis bawah, atau strip."),
-  name: z.string().trim().min(2).max(100),
+  username: z.string().trim().toLowerCase().min(3, "Username minimal 3 karakter.").max(40, "Username maksimal 40 karakter.").regex(/^[a-z0-9._-]+$/, "Username hanya boleh memakai huruf kecil, angka, titik, garis bawah, atau strip."),
+  name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(100, "Nama maksimal 100 karakter."),
   role: z.enum(USER_ROLES),
   active: z.boolean(),
   passwordHash: z.string().min(1),

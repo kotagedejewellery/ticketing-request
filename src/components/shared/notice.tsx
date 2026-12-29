@@ -2,7 +2,9 @@ import { cn } from "cn";
 import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-export function Notice({ tone, className, children }: { tone: "error" | "success"; className?: string; children: ReactNode }) {
+import { Button } from "@/components/ui/button";
+
+export function Notice({ tone, className, onRetry, children }: { tone: "error" | "success"; className?: string; onRetry?: () => void; children: ReactNode }) {
   const Icon = tone === "error" ? CircleAlertIcon : CircleCheckIcon;
   return (
     <div
@@ -10,7 +12,10 @@ export function Notice({ tone, className, children }: { tone: "error" | "success
       className={cn("flex items-start gap-2.5 rounded-lg px-4 py-3 text-[0.9375rem] leading-6", tone === "error" ? "bg-destructive-soft text-destructive" : "bg-success-soft text-success", className)}
     >
       <Icon aria-hidden="true" className="mt-[0.1875rem] size-[1.125rem] shrink-0" />
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0">
+        {children}
+        {onRetry ? <Button type="button" variant="outline" className="mt-3 mb-1 flex text-foreground" onClick={onRetry}>Coba lagi</Button> : null}
+      </div>
     </div>
   );
 }

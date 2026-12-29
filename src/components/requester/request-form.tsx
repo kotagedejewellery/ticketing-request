@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { NativeSelectField, TextAreaField, TextField } from "@/components/requester/form-fields";
 import { Notice } from "@/components/shared/notice";
+import { useUnsavedChanges } from "@/components/shared/unsaved-changes";
 import { Button } from "@/components/ui/button";
 import {
   bugRequestSchema,
@@ -92,6 +93,8 @@ export function RequestForm({ type, onBack, onSubmit }: RequestFormProps) {
       .catch(() => setSystems([]));
   }, [type]);
 
+  const { guard, leaveDialog } = useUnsavedChanges(Object.entries(details.initialValues).some(([name, initial]) => values[name] !== initial));
+
   const updateValue = (name: string, value: string) => {
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: "" }));
@@ -123,7 +126,7 @@ export function RequestForm({ type, onBack, onSubmit }: RequestFormProps) {
 
   return (
     <section aria-labelledby="request-form-title" className="mx-auto w-full max-w-2xl">
-      <Button type="button" variant="ghost" onClick={onBack} className="-ml-3 px-3 text-muted-foreground hover:text-foreground">
+      <Button type="button" variant="ghost" onClick={() => guard(onBack)} className="-ml-3 px-3 text-muted-foreground hover:text-foreground">
         <ArrowLeftIcon aria-hidden="true" /> Ganti pilihan
       </Button>
       <h1 ref={titleRef} id="request-form-title" tabIndex={-1} className="mt-3 text-[1.875rem] leading-[1.15] font-semibold tracking-[-0.03em] outline-none sm:text-[2.25rem]">{details.title}</h1>
@@ -152,6 +155,7 @@ export function RequestForm({ type, onBack, onSubmit }: RequestFormProps) {
           <p className="text-[0.9375rem] leading-6 text-muted-foreground">Setelah terkirim, Anda mendapat nomor tiket dan tautan untuk memantau progresnya.</p>
         </div>
       </form>
+      {leaveDialog}
     </section>
   );
 }

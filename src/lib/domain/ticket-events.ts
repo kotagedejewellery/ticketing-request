@@ -18,6 +18,8 @@ export const ticketEventSchema = z.object({
   stage: optionalStage,
   publicProgress: z.string().trim().min(1),
   technicalClassification: optionalText,
+  /** Internal: a correction, deletion, or restore. Requesters never see an event that has one. */
+  note: optionalText,
 });
 
 export type TicketEvent = z.infer<typeof ticketEventSchema>;
@@ -26,7 +28,7 @@ export type PublicTicketEvent = Pick<TicketEvent, "id" | "createdAt" | "status" 
 
 export function createTicketEvent(
   ticketId: string,
-  changes: Pick<TicketEvent, "status" | "stage" | "publicProgress" | "technicalClassification">,
+  changes: Pick<TicketEvent, "status" | "stage" | "publicProgress" | "technicalClassification" | "note">,
   actor: TicketEventActor,
   previousStatus?: TicketEvent["status"],
   now = new Date(),
@@ -39,6 +41,10 @@ export function createTicketEvent(
     previousStatus,
     ...changes,
   });
+}
+
+export function getPublicTicketHistory(events: TicketEvent[]) {
+  return events.filter((event) => !event.note).map(getPublicTicketEvent);
 }
 
 export function getPublicTicketEvent(event: TicketEvent): PublicTicketEvent {

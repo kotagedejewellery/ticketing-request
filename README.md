@@ -23,7 +23,7 @@ Tanpa satu tempat bersama, request mudah tercecer di chat pribadi dan pemohon su
 ## Cara kerja
 
 1. Requester membuka halaman utama, memilih jenis request, lalu mengisi formulir.
-2. Aplikasi memvalidasi data, membuat nomor tiket (contoh: `IRH-20261228-001`), dan menyimpannya ke Google Sheets.
+2. Aplikasi memvalidasi data, membuat nomor tiket dengan tanggal WIB (contoh: `IRH-20261228-001`), dan menyimpannya ke Google Sheets.
 3. Notifikasi tiket baru dikirim ke WhatsApp melalui Fonnte. Jika pengiriman gagal, tiket tetap tersimpan.
 4. Requester membuka tautan pelacakan dari halaman konfirmasi. **Simpan tautan ini**, karena tiket tidak dapat dicari dengan nomor tiket.
 5. Engineer meninjau tiket, lalu memperbarui status dan progres.
@@ -50,9 +50,12 @@ Semua formulir meminta nama dan divisi, serta menerima tautan lampiran (opsional
 ### Dashboard engineer
 
 - Ringkasan berisi antrean kerja: tiket yang perlu ditinjau, lalu tiket yang dijadwalkan atau dikerjakan beserta posisi tahapnya. Tiket yang paling lama menunggu tampil paling atas.
+- Koreksi isi request oleh engineer, misalnya salah tulis nama atau divisi. Isi sebelumnya dan nama pengoreksi tercatat di riwayat internal. Jenis request tidak dapat diganti.
 - Pencarian tiket serta filter jenis request, status, dan divisi.
 - Detail lengkap pengajuan dan riwayat perubahan.
 - Pembaruan status, tahap pengerjaan, sistem terkait, progres untuk requester, dan klasifikasi teknis internal.
+- Jika tiket sudah diperbarui orang lain sejak dibuka, penyimpanan ditahan sampai versi terbaru dimuat. Isian yang sudah diubah tetap ada.
+- Saat sesi berakhir (8 jam), engineer dapat masuk lagi tanpa meninggalkan halaman atau kehilangan isian.
 
 ### Manajemen sistem
 
@@ -67,8 +70,9 @@ Tiket pengembangan dan bug terhubung otomatis jika nama sistemnya sama dengan da
 
 ### Administrasi (khusus admin)
 
-- **Sistem:** menambah sistem, mengubah tipe dan URL produksi, menentukan apakah sistem tampil di formulir, dan menghapus sistem.
-- **Pengguna:** menambah user, mengubah role, mengaktifkan/menonaktifkan, dan menghapus user. Minimal satu admin aktif harus selalu tersedia.
+- **Sistem:** menambah sistem, mengubah nama, tipe, dan URL produksi, menentukan apakah sistem tampil di formulir, dan menghapus sistem. Nama sistem tidak boleh sama, dan tiket yang terhubung tetap terhubung saat namanya diubah.
+- **Pengguna:** menambah user, mengubah nama dan role, mengatur ulang password, mengaktifkan/menonaktifkan, dan menghapus user. Username tidak dapat diubah. Minimal satu admin aktif harus selalu tersedia.
+- **Tiket:** menghapus tiket uji coba, ganda, atau spam. Tiket yang dihapus hilang dari daftar dan pelacakan, tetapi barisnya tetap ada di spreadsheet, nomornya tidak dipakai ulang, dan admin dapat memulihkannya lewat filter status **Dihapus**. Request yang tidak dikerjakan cukup diberi status Ditolak / Dibatalkan.
 
 ### Keamanan
 
@@ -164,7 +168,7 @@ npm run build
 
 ## Deployment
 
-Setiap push ke `main` otomatis di-deploy ke VPS dengan Docker Compose melalui [GitHub Actions](.github/workflows/deploy.yml). Workflow ini tidak menjalankan test, jadi lakukan pemeriksaan kode sebelum push. File Docker tidak disimpan di repository ini.
+Setiap push ke `main` otomatis di-deploy ke VPS dengan Docker Compose melalui [GitHub Actions](.github/workflows/deploy.yml). Test, lint, dan type check dijalankan lebih dulu; jika salah satunya gagal, deploy tidak berjalan. File Docker tidak disimpan di repository ini.
 
 ## Keterbatasan saat ini
 
@@ -172,7 +176,6 @@ Setiap push ke `main` otomatis di-deploy ke VPS dengan Docker Compose melalui [G
 - Tautan pelacakan yang hilang tidak dapat dipulihkan sendiri oleh requester.
 - Notifikasi WhatsApp hanya dikirim untuk tiket baru, bukan perubahan status.
 - Nomor tiket dijamin unik selama hanya satu instance aplikasi yang menulis ke spreadsheet yang sama.
-- Tanggal pada nomor tiket memakai UTC, sehingga tiket pukul 00.00–06.59 WIB memakai tanggal hari sebelumnya.
 
 ## Dokumen terkait
 

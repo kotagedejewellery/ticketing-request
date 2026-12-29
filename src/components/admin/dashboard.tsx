@@ -12,7 +12,7 @@ import { getRequesterName, getTicketHeadline, getTicketTitle, type Ticket } from
 import { formatAge } from "@/lib/format";
 
 export function Dashboard() {
-  const { tickets, message } = useTickets();
+  const { tickets, message, retry } = useTickets();
   // Oldest first: the longest-waiting ticket is the next one to pick up.
   const queue = [...tickets ?? []].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const needsReview = queue.filter((ticket) => ["Baru", "Ditinjau", "Menunggu Informasi"].includes(ticket.status));
@@ -21,7 +21,7 @@ export function Dashboard() {
   return (
     <section aria-labelledby="dashboard-title">
       <h1 id="dashboard-title" className="page-title">Ringkasan</h1>
-      {message ? <Notice tone="error" className="mt-6">{message}</Notice> : null}
+      {message ? <Notice tone="error" className="mt-6" onRetry={retry}>{message}</Notice> : null}
       {!tickets && !message ? <RowsSkeleton label="Memuat tiket..." className="mt-9 border-t border-foreground" /> : null}
       {tickets ? <>
         <p className="mt-1 text-muted-foreground">{needsReview.length} tiket perlu ditinjau, {inProgress.length} dijadwalkan atau dikerjakan.</p>

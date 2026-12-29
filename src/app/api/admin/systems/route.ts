@@ -1,14 +1,12 @@
-import { getActiveSessionUser } from "@/lib/security/session";
+import { getPublicErrorMessage } from "@/lib/domain/errors";
+import { getActiveSessionUser, rejectNonAdmin } from "@/lib/security/session";
 import { createManagedSystem, listSystems } from "@/lib/infrastructure/sheet-store";
 
 export const runtime = "nodejs";
 
-function isAdmin(user: Awaited<ReturnType<typeof getActiveSessionUser>>) {
-  return user?.role === "admin";
-}
-
 export async function GET() {
-  if (!isAdmin(await getActiveSessionUser())) return Response.json({ message: "Akses admin diperlukan." }, { status: 403 });
+  const rejection = rejectNonAdmin(await getActiveSessionUser());
+  if (rejection) return rejection;
   try {
     return Response.json({ systems: await listSystems(true) });
   } catch {
@@ -17,10 +15,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!isAdmin(await getActiveSessionUser())) return Response.json({ message: "Akses admin diperlukan." }, { status: 403 });
+  const rejection = rejectNonAdmin(await getActiveSessionUser());
+  if (rejection) return rejection;
   try {
     return Response.json({ system: await createManagedSystem(await request.json()) }, { status: 201 });
-  } catch {
-    return Response.json({ message: "Sistem belum dapat ditambahkan." }, { status: 400 });
+  } catch (cause) {
+    return Response.json({ message: getPublicErrorMessage(cause, "Sistem belum dapat ditambahkan.") }, { status: 400 });
   }
 }

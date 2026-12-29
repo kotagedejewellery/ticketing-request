@@ -9,9 +9,9 @@ export function TicketTimeline({ events, createdAt, internal = false }: { events
   const newestFirst = [...events].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const steps = newestFirst.map((event, index) => ({
     key: event.id,
-    title: isInitial(event) ? "Diterima" : event.stage ?? event.status,
+    title: isInitial(event) ? "Diterima" : getNote(event) ? "Catatan internal" : event.stage ?? event.status,
     meta: `${formatDateTime(event.createdAt)}${internal && "actorName" in event && !isInitial(event) ? `, ${event.actorName}` : ""}`,
-    body: <p className="max-w-[65ch] break-words whitespace-pre-wrap">{event.publicProgress}</p>,
+    body: <p className="max-w-[65ch] break-words whitespace-pre-wrap">{getNote(event) ?? event.publicProgress}</p>,
     state: index ? "done" as const : "current" as const,
   }));
 
@@ -20,6 +20,10 @@ export function TicketTimeline({ events, createdAt, internal = false }: { events
   }
 
   return <VerticalTrack label="Riwayat pembaruan" steps={steps} />;
+}
+
+function getNote(event: TimelineEvent) {
+  return "note" in event ? event.note : undefined;
 }
 
 function isInitial(event: TimelineEvent) {
